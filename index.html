@@ -97,6 +97,18 @@ textarea{width:100%;min-height:240px;border-radius:14px;border:1.5px solid var(-
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;max-width:90vw;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 </style>
+<style>
+.plan{background:var(--teal);color:#fff;border-radius:20px;padding:18px 16px;display:grid;gap:12px}
+.plan .dd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.plan .dd b{font-size:40px;line-height:1;font-weight:800}.plan .dd span{opacity:.9;font-size:14px}
+.pbar{height:8px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden;position:relative}.pbar i{position:absolute;inset:0 auto 0 0;background:#fff;border-radius:9px}.pbar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--coral)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.pd{min-height:52px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;font-size:11px;line-height:1.2;padding:4px 2px}
+.pd b{font-size:15px;display:block}.pd.done{background:#13a06f}.pd.part{background:rgba(255,255,255,.3)}.pd.late{background:#e5484d}.pd.today{outline:3px solid #fff;outline-offset:-3px}.pd.sel{box-shadow:0 0 0 3px var(--coral)}
+.pday{background:var(--card);color:var(--ink);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.ps .t{flex:1 1 100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ps b{display:block;font-size:15px}.ps small{font-size:12px;color:var(--mute)}
+.ck{font-size:12px;font-weight:700;white-space:nowrap;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--teal2)}.ck.ok{background:#13a06f;color:#fff}
+</style>
 <div class="toast" id="toast"></div>
 <script>
 {
@@ -188,17 +200,28 @@ function grade(alts){
  for(const a of alts){if(!a||!a.trim())continue;const c=compare(it[1],a);if(!best||c.sim>best.sim)best={...c,said:a}}
  if(!best)best={sim:0,said:'',t:norm(it[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};
  const g=letter(best.sim);S.last={g,...best};S.phase='checked';
- S.res[S.i]={idx:S.order[S.i],g,said:best.said};
+ S.res[S.i]={idx:S.order[S.i],g,said:best.said};recordReview(it,g);
  if(g==='A'||g==='B')speak(it[1]);
  render();
 }
-function giveUp(){S.last={g:'D',said:'(모르겠어요)',sim:0,t:norm(cur()[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};S.phase='checked';S.res[S.i]={idx:S.order[S.i],g:'D',said:''};speak(cur()[1]);render()}
+/* ---- 복습함: A를 못 받은 문장을 세트 상관없이 한곳에 모음, A 받으면 빠짐 ---- */
+S.review=st.get('review',{});
+function recordA(g){const l=L();if(!l||!BASE.includes(l)||S.mode==='study')return;
+ const p=S.prog[l.id]=S.prog[l.id]||{};const k=S.mode==='test'?'ta':'pa';const a=new Set(p[k]||[]);
+ if(g==='A'){a.add(S.order[S.i]);p[k]=[...a];st.set('prog',S.prog)}}
+function markStudy(){const l=L();if(!l)return;const p=S.prog[l.id]=S.prog[l.id]||{};p.study=true;st.set('prog',S.prog)}
+function recordReview(it,g){recordA(g);const k=it[1];
+ if(g==='A'){if(S.review[k]){delete S.review[k];st.set('review',S.review)}}
+ else{const r=S.review[k]||{ko:it[0],en:it[1],hint:it[2]||'',n:0,t:Date.now()};r.n++;r.last=g;S.review[k]=r;st.set('review',S.review)}}
+function reviewLesson(){const items=Object.values(S.review).sort((a,b)=>a.t-b.t).map(r=>r.hint?[r.ko,r.en,r.hint]:[r.ko,r.en]);return{id:'review',step:'복습함',title:'복습함',items}}
+function giveUp(){S.last={g:'D',said:'(모르겠어요)',sim:0,t:norm(cur()[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};S.phase='checked';S.res[S.i]={idx:S.order[S.i],g:'D',said:''};recordReview(cur(),'D');speak(cur()[1]);render()}
 
 /* ---- 흐름 ---- */
 const cur=()=>L().items[S.order[S.i]];
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function start(mode,only){
  try{stopPlay()}catch(e){}
+ if(L().id==='review'&&!only){const R=reviewLesson();if(!R.items.length){toast('복습함이 비었어요. 잘하셨어요!');S.view='home';S.custom=S.custom.filter(c=>c.id!=='review');render();return}L().items=R.items}
  S.skip=new Set();
  const n=L().items.length;let o=only||[...Array(n).keys()];
  if(mode==='test')o=shuffle(o);
@@ -220,6 +243,16 @@ function finish(){
 }
 const avg=r=>{const v=r.filter(Boolean);return v.length?Math.round(v.reduce((s,x)=>s+PTS[x.g],0)/v.length*10)/10:0};
 
+/* ---- 29일 진도 계획: 12/6(D-29) ~ 1/3(D-1), 1/4 출발 ---- */
+const DEPART=new Date(2027,0,4),PSTART=new Date(2026,11,6),PDAYS=29,DAYMS=864e5;
+const PLAN=(()=>{const tot=BASE.reduce((x,l)=>x+l.items.length,0);let c=0;const d=Array.from({length:PDAYS},()=>[]);
+ BASE.forEach((l,i)=>{const m=c+l.items.length/2;d[Math.min(PDAYS-1,Math.floor(m/tot*PDAYS))].push(i);c+=l.items.length});return d})();
+const today0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const dayIdx=()=>Math.round((today0()-PSTART)/DAYMS);
+const dLeft=()=>Math.round((DEPART-today0())/DAYMS);
+function setStat(l){const p=S.prog[l.id]||{},n=l.items.length,pa=(p.pa||[]).length,ta=(p.ta||[]).length;
+ return{study:!!p.study,pa,ta,n,done:!!p.study&&pa>=n&&ta>=n,started:!!p.study||pa>0||ta>0}}
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
 /* ---- 화면 ---- */
 function header(title,back,progress){
  $('top').innerHTML='<div class="bar">'+(back?'<button class="ib" id="bk" aria-label="뒤로">'+IC.back+'</button>':'<span class="ib"></span>')+
@@ -230,13 +263,32 @@ function header(title,back,progress){
 }
 function bmIcon(){const on=S.marks[L().id+':'+S.order[S.i]];return '<svg viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'}
 
+function planHTML(){
+ const di=dayIdx(),dl=dLeft(),sel=S.pday!=null?S.pday:Math.max(0,Math.min(PDAYS-1,di));
+ const total=BASE.length,done=BASE.filter(l=>setStat(l).done).length;
+ const due=PLAN.slice(0,Math.max(0,Math.min(PDAYS,di+1))).reduce((x,d)=>x+d.length,0);
+ const gap=done-due;
+ const tiles=PLAN.map((ids,k)=>{const dt=new Date(PSTART.getTime()+k*DAYMS);const ss=ids.map(i=>setStat(BASE[i]));
+  const cls=ss.every(s=>s.done)?'done':(k<di?'late':ss.some(s=>s.started)?'part':'');
+  return '<button class="pd '+cls+(k===di?' today':'')+(k===sel?' sel':'')+'" data-pd="'+k+'"><span><b>'+(k+1)+'</b>'+md(dt)+'</span></button>'}).join('');
+ const dt=new Date(PSTART.getTime()+sel*DAYMS);
+ const rowsD=PLAN[sel].map(i=>{const l=BASE[i],s=setStat(l);
+  return '<button class="ps" data-l="'+i+'"><div class="t"><b>'+esc(l.title)+'</b><small>'+esc(l.step)+' · '+s.n+'문장</small></div>'+
+  '<span class="ck'+(s.study?' ok':'')+'">읽기'+(s.study?' 완료':'')+'</span><span class="ck'+(s.pa>=s.n?' ok':'')+'">말하기 '+s.pa+'/'+s.n+'</span><span class="ck'+(s.ta>=s.n?' ok':'')+'">테스트 '+s.ta+'/'+s.n+'</span></button>'}).join('');
+ const head=dl>0?'D-'+dl:dl===0?'D-DAY':'D+'+(-dl);
+ const sub=di<0?'1월 4일 출발 · 진도는 12/6(1일차)부터, 미리 시작해도 돼요':di>=PDAYS?'1월 4일 출발 · 29일 진도 기간이 끝났어요':'1월 4일 출발 · 오늘은 '+(di+1)+'일차';
+ return '<section class="plan"><div class="dd"><b>'+head+'</b><span>'+sub+'</span></div>'+
+  '<div><div class="pbar"><i style="width:'+(done/total*100)+'%"></i><u style="left:'+(Math.min(due,total)/total*100)+'%"></u></div>'+
+  '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px;opacity:.95"><span>완료 '+done+'/'+total+'세트</span><span>'+(di<0?'계획 시작 전':gap>=0?(gap?'계획보다 '+gap+'세트 앞서요':'계획대로 가고 있어요'):'계획보다 '+(-gap)+'세트 밀렸어요')+'</span></div></div>'+
+  '<div class="pgrid">'+tiles+'</div>'+
+  '<div class="pday"><div><b>'+(sel+1)+'일차 · '+md(dt)+' (D-'+Math.round((DEPART-dt)/DAYMS)+')</b><div class="note">완료 조건: 읽기 끝까지 + 말하기·테스트 모든 문장 A</div></div>'+rowsD+'</div></section>';
+}
 function vHome(){
  header('한마디 영어');
- const rows=lessons().map((l,i)=>{const p=S.prog[l.id]||{};const tag=p.test!=null?'테스트 '+p.test+'점':p.practice!=null?'연습 '+p.practice+'점':p.study?'읽기 완료':l.items.length+'문장';
+ const rows=lessons().map((l,i)=>{const s=setStat(l);const tag=s.done?'완료':s.started?'진행 중 '+(s.study?1:0)+'·'+s.pa+'·'+s.ta:l.items.length+'문장';
   return '<button class="les" data-l="'+i+'"><div class="t"><b>'+esc(l.title)+'</b><span>'+esc(l.step)+' · '+l.items.length+'문장</span></div><span class="pill">'+esc(tag)+'</span></button>'}).join('');
  const marks=Object.keys(S.marks).length;
- $('main').innerHTML='<section class="hero"><h2>하루 한 세트,<br>입으로 끝내기</h2><div class="note">인도 출장 문장 1478개를 문법별 52세트로 묶었어요. 세 단계를 순서대로 돌면 됩니다.</div>'+
- '<div class="modes"><div><b>1 읽기</b>영어·한글 같이 보며 듣기</div><div><b>2 말하기</b>한글만 보고 순서대로</div><div><b>3 테스트</b>무작위로 나오는 한글</div></div></section>'+
+ $('main').innerHTML=planHTML()+(()=>{const n=Object.keys(S.review).length;return '<button class="les" id="rv" style="border-color:var(--coral)"><div class="t"><b>복습함</b><span>'+(n?'A를 못 받은 문장 '+n+'개 · A 받으면 빠져요':'아직 비어 있어요 · 말하기·테스트에서 A가 아니면 여기 쌓여요')+'</span></div><span class="pill" style="background:var(--coral);color:#fff">'+n+'문장</span></button>'})()+
  '<div class="note">문장 세트</div>'+rows+
  (marks?'<button class="les" id="mk"><div class="t"><b>북마크한 문장</b><span>'+marks+'문장 모아서 연습</span></div><span class="pill">복습</span></button>':'')+
  '<button class="btn ghost" id="add">'+IC.plus+' 내 문장 세트 추가</button>'+
@@ -247,6 +299,8 @@ function vHome(){
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.li=+b.dataset.l;S.view='lesson';render()});
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;st.set('rate',S.rate);speak('Nice to meet you.');render()});
  const vc=$('vc');if(vc)vc.onchange=()=>{st.set('voice',vc.value);speak('Can I sit here next to the window?')};
+ document.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{S.pday=+b.dataset.pd;const y=window.scrollY;render();window.scrollTo(0,y)});
+ const rv=$('rv');if(rv)rv.onclick=()=>{const L2=reviewLesson();if(!L2.items.length){toast('복습함이 비어 있어요');return}S.custom=S.custom.filter(c=>c.id!=='marks'&&c.id!=='review');S.custom.push(L2);S.li=lessons().length-1;S.view='lesson';render()};
  $('add').onclick=()=>{S.view='edit';S.edit=null;render()};
  const mk=$('mk');if(mk)mk.onclick=()=>{
   const items=Object.keys(S.marks).map(k=>{const[id,ix]=k.split(':');const l=lessons().find(x=>x.id===id);return l&&l.items[+ix]}).filter(Boolean);
@@ -254,16 +308,16 @@ function vHome(){
 }
 function vLesson(){
  const l=L(),p=S.prog[l.id]||{};
- header(l.step,()=>{S.custom=S.custom.filter(c=>c.id!=='marks');S.view='home';render()});
- const M=[['study','1','보면서 읽기','영어와 한글을 함께 보고 원어민 음성으로 듣기',p.study?'완료':''],
-  ['practice','2','순서대로 말하기','한글만 보고 영어로 말하기. 정답은 말한 뒤 공개',p.practice!=null?p.practice+'점':''],
-  ['test','3','랜덤 테스트','한글이 무작위로 나와요. 끝나면 점수표',p.test!=null?p.test+'점':'']];
+ header(l.step,()=>{S.custom=S.custom.filter(c=>c.id!=='marks'&&c.id!=='review');S.view='home';render()});
+ const s=setStat(l);const M=[['study','1','보면서 읽기','영어와 한글을 함께 보고 원어민 음성으로 듣기',s.study?'완료':''],
+  ['practice','2','순서대로 말하기','한글만 보고 영어로 말하기. A를 받은 문장이 쌓여요','A '+s.pa+'/'+s.n],
+  ['test','3','랜덤 테스트','한글이 무작위로 나와요. 모두 A면 세트 완료','A '+s.ta+'/'+s.n]];
  $('main').innerHTML='<section class="hero"><h2>'+esc(l.title)+'</h2><div class="note">'+l.items.length+'문장 · 1 → 2 → 3 순서를 추천해요</div></section>'+
  M.map(m=>'<button class="mode" data-m="'+m[0]+'"><span class="n">'+m[1]+'</span><div style="flex:1"><b>'+m[2]+'</b><span>'+m[3]+'</span></div>'+(m[4]?'<span class="pill">'+m[4]+'</span>':'')+'</button>').join('')+
  (S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};
- const del=$('del');if(del)del.onclick=()=>{if(del.dataset.c){S.custom=S.custom.filter(c=>c!==l);st.set('custom',S.custom.filter(c=>c.id!=='marks'));S.view='home';render()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
+ const del=$('del');if(del)del.onclick=()=>{if(del.dataset.c){S.custom=S.custom.filter(c=>c!==l);st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'));S.view='home';render()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
 }
 /* ---- 반복 듣기: 한글 → 쉼 → 영어 × N (사이사이 쉼) → 다음 문장 ---- */
 const P=Object.assign({ko:true,rep:2,gap:2,one:false,loop:true},st.get('player',{}));
@@ -273,16 +327,19 @@ function say(t,lang){return new Promise(res=>{try{const u=new SpeechSynthesisUtt
  if(lang==='ko'){const v=koVoice();if(v)u.voice=v;u.lang='ko-KR';u.rate=1}else{const v=bestVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=S.rate}
  u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function stopPlay(){S.playing=false;S.pid=(S.pid||0)+1;try{speechSynthesis.cancel()}catch(e){}}
+let WL=null;
+async function keepAwake(on){try{if(on){if(!WL&&navigator.wakeLock)WL=await navigator.wakeLock.request('screen');if(WL)WL.addEventListener('release',()=>{WL=null})}else if(WL){await WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.playing)keepAwake(true)});
+function stopPlay(){S.playing=false;S.pid=(S.pid||0)+1;try{speechSynthesis.cancel()}catch(e){}keepAwake(false)}
 async function playLoop(mode){
- stopPlay();const id=S.pid;S.playing=true;S.pmode=mode||'rep';render();
+ stopPlay();const id=S.pid;S.playing=true;keepAwake(true);S.pmode=mode||'rep';render();
  const ok=()=>S.playing&&id===S.pid&&S.view==='study';
  while(ok()){
   if(S.pmode==='auto'){
    // 기본형: 한국어 → 1초 → 영어 3번(사이 1초) → 다음 문장 (세트 끝에서 멈춤)
    await say(cur()[0],'ko');if(!ok())return;await wait(1000);if(!ok())return;
    for(let r=0;r<3;r++){await say(cur()[1],'en');if(!ok())return;await wait(1000);if(!ok())return}
-   if(S.i<S.order.length-1){S.i++;render()}else{S.playing=false;render();return}
+   if(S.i<S.order.length-1){S.i++;render()}else{S.playing=false;keepAwake(false);markStudy();render();return}
   }else{
    await say(cur()[1],'en');if(!ok())return;await wait(1000);
   }
@@ -358,7 +415,7 @@ function vEdit(){
   if(!items.length)return toast('"한글 | 영어" 형식의 줄이 하나 이상 필요해요');
   const title=$('nm').value.trim()||'내 문장 세트',step=$('sp').value.trim()||'My set';
   if(e)Object.assign(e,{title,step,items});else S.custom.push({id:'c'+Date.now(),title,step,items});
-  st.set('custom',S.custom.filter(c=>c.id!=='marks'));toast(items.length+'문장 저장했어요');
+  st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'));toast(items.length+'문장 저장했어요');
   S.li=e?S.li:lessons().length-1;S.view='lesson';render()};
 }
 function render(){({home:vHome,lesson:vLesson,study:vStudy,drill:vDrill,result:vResult,edit:vEdit})[S.view]();if(S.view!=='drill'||S.phase==='idle')window.scrollTo(0,0)}
