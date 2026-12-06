@@ -80,6 +80,7 @@ main{flex:1;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
 .typ input{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
 .typ button{background:var(--teal);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.adots{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px;margin-top:-4px}.adots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}.adots i.on{background:var(--A)}
 .row1{display:flex;gap:5px;flex-wrap:nowrap;justify-content:center;overflow-x:auto;scrollbar-width:none}.row1::-webkit-scrollbar{display:none}
 .row1 .chip{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none;min-height:38px}
 .dctl{position:sticky;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 0 10px;margin-top:auto}
@@ -392,9 +393,13 @@ function vLesson(){
   ['practice','2','순서대로 말하기','한글만 보고 영어로 말하기. A를 받은 문장이 쌓여요','A '+s.pa+'/'+s.n],
   ['test','3','랜덤 테스트','한글이 무작위로 나와요. 모두 A면 세트 완료','A '+s.ta+'/'+s.n]];
  $('main').innerHTML='<section class="hero"><h2>'+esc(l.title)+'</h2><div class="note">'+l.items.length+'문장 · 1 → 2 → 3 순서를 추천해요</div></section>'+
- M.map(m=>'<button class="mode" data-m="'+m[0]+'"><span class="n">'+m[1]+'</span><div style="flex:1"><b>'+m[2]+'</b><span>'+m[3]+'</span></div>'+(m[4]?'<span class="pill">'+m[4]+'</span>':'')+'</button>').join('')+
+ M.map(m=>{const isB=BASE.includes(l)&&m[0]!=='study',A=new Set(isB?(p[m[0]==='test'?'ta':'pa']||[]):[]),miss=l.items.map((_,i)=>i).filter(i=>!A.has(i));
+  return '<button class="mode" data-m="'+m[0]+'"><span class="n">'+m[1]+'</span><div style="flex:1"><b>'+m[2]+'</b><span>'+m[3]+'</span></div>'+(m[4]?'<span class="pill">'+m[4]+'</span>':'')+'</button>'+
+  (isB&&A.size?'<div class="adots">'+l.items.map((_,i)=>'<i class="'+(A.has(i)?'on':'')+'" title="'+(i+1)+'"></i>').join('')+'</div>'+
+   (miss.length?'<button class="btn coral" data-miss="'+m[0]+'">아직 A 못 받은 '+miss.length+'문장만 풀기 · '+miss.slice(0,6).map(i=>i+1).join(', ')+(miss.length>6?' …':'')+'번</button>':'<div class="note" style="text-align:center">모든 문장 A 완료!</div>'):'')}).join('')+
  (S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
+ document.querySelectorAll('[data-miss]').forEach(b=>b.onclick=()=>{const md=b.dataset.miss,A=new Set(p[md==='test'?'ta':'pa']||[]);let o=l.items.map((_,i)=>i).filter(i=>!A.has(i));start(md,md==='test'?shuffle(o):o)});
  const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};
  const del=$('del');if(del)del.onclick=()=>{if(del.dataset.c){S.custom=S.custom.filter(c=>c!==l);st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'&&c.id!=='check'));S.view='home';render()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
 }
