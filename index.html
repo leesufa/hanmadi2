@@ -692,16 +692,18 @@ const wOut=i=>S.wx.includes(wKey(i));
 const wDay=()=>dayIdx();
 function wBuild(force){
  let D=st.get('wdday',null);const d=wDay();
- if(D&&D.d===d&&!force)return D;
+ if(D&&D.d===d&&!force){if(D.en&&D.list.some((i,j)=>!WD[i]||WD[i][0]!==D.en[j])){const m={};WD.forEach((w,i)=>m[w[0]]=i);const L=[],dn={};
+   D.en.forEach((e,j)=>{const i=m[e];if(i==null)return;L.push(i);const o=D.list[j];if(o in D.done)dn[i]=D.done[o]});D.list=L;D.done=dn;D.en=L.map(i=>WD[i][0]);st.set('wdday',D)}
+  else if(!D.en){D.en=D.list.map(i=>WD[i]?WD[i][0]:'');st.set('wdday',D)}return D}
  const rev=[];WD.forEach((w,i)=>{const r=S.wd[w[0]];if(r&&r[0]<=d&&!wOut(i))rev.push(i)});
  rev.sort((a,b)=>S.wd[wKey(a)][0]-S.wd[wKey(b)][0]);const R=rev.slice(0,WTOT);
  const n=Math.min(WNEW,WTOT-R.length),N=[];
  for(let i=0;i<WD.length&&N.length<n;i++)if(!S.wd[wKey(i)]&&!wOut(i))N.push(i);
- D={d,list:shuffle(R.concat(N)),nw:N.length,rv:R.length,done:{},quiz:false};st.set('wdday',D);return D}
+ D={d,list:shuffle(R.concat(N)),nw:N.length,rv:R.length,done:{},quiz:false};D.en=D.list.map(i=>WD[i][0]);st.set('wdday',D);return D}
 function wMore(k){const D=wBuild();const have=new Set(D.list);const N=[];
  for(let i=0;i<WD.length&&N.length<k;i++)if(!S.wd[wKey(i)]&&!wOut(i)&&!have.has(i))N.push(i);
  if(!N.length){toast('새 단어를 다 배웠어요');return}
- D.list=D.list.concat(N);D.nw+=N.length;D.exn=(D.exn||0)+N.length;D.quiz=false;st.set('wdday',D);S.wr=null;S.wq=null;S.view='wd';render()}
+ D.list=D.list.concat(N);D.en=D.list.map(i=>WD[i][0]);D.nw+=N.length;D.exn=(D.exn||0)+N.length;D.quiz=false;st.set('wdday',D);S.wr=null;S.wq=null;S.view='wd';render()}
 function wGrade(i,ok){const k=wKey(i),r=S.wd[k],d=wDay();
  if(!ok)S.wd[k]=[d+1,0];else{const s=r?r[1]+1:1;S.wd[k]=[d+WIV[Math.min(s-1,WIV.length-1)],s]}
  st.set('wd',S.wd)}
