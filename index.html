@@ -618,6 +618,9 @@ function rpGrade(alts){const ln=rpLine();let best=null;
  for(const a of alts){if(!a||!a.trim())continue;const c=compare(ln[1],a);if(!best||c.sim>best.sim)best={...c,said:a}}
  if(!best)best={sim:0,said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};
  const g=letter(best.sim);S.last={g,...best};S.phase='checked';S.rp.res[S.rp.i]=g;if(g==='A'&&S.rp.mine==='B'){const pk='rp'+S.rp.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(S.rp.i);pp.ra=[...aa];st.set('prog',S.prog)}if(g==='A'||g==='B')speak(ln[1]);render()}
+async function rpRep(t,slow){stopPlay();const id=S.pid;S.playing=true;S.pmode=slow?'rprep2':'rprep';render();
+ const ok=()=>S.playing&&id===S.pid&&S.view==='rp'&&S.phase==='checked';
+ while(ok()){await say(t,'en',slow?0.6:S.rate);if(!ok())return;await wait(1000)}}
 function vRp(){
  const R=S.rp,sc=RP[R.k],L2=sc.l,end=R.i>=L2.length,ln=L2[R.i],me=ln&&ln[0]===R.mine,done=S.phase==='checked',lt=S.last;
  header(sc.t,()=>{try{rec&&rec.abort()}catch(e){}stopPlay();S.view='rpl';render()},[Math.min(R.i+1,L2.length),L2.length]);
@@ -629,7 +632,7 @@ function vRp(){
  else if(!me){cur='<div class="bub you now"><small>'+esc(sc.w)+' 말하는 중…</small><div>'+esc(ln[1])+'</div><small>'+esc(ln[2])+'</small></div>'}
  else{let mine2='';if(done&&lt&&lt.said)mine2='<div class="mine">내 답: '+esc(lt.said)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>';
   cur='<div class="card" style="min-height:0;padding:20px 16px"><span class="pill">내 차례</span><div class="ko">'+esc(ln[2])+'</div><div class="en">'+(done?esc(ln[1]):blanks(ln[1]))+'</div>'+mine2+'</div>'+
-  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+MSG[lt.g]+'</div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
+  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+MSG[lt.g]+'</div><div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
    :(S.input==='voice'&&micOK?'<div style="display:grid;place-items:center;gap:6px">'+(S.phase==='listen'?'<div class="mine" id="live" style="min-height:1.5em"></div>':'')+'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button></div>'
      :'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>')+
    '<div class="row"><button class="chip" id="rg">모르겠어요</button>'+(SR||DICT?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로 하기':'말하기로 하기')+'</button>':'')+'</div>')}
@@ -640,8 +643,10 @@ function vRp(){
  const tf=$('tf');if(tf){const ti=$('ti');tf.onsubmit=e=>{e.preventDefault();if(!ti.value.trim())return ti.focus();rpGrade([ti.value])}}
  const sw=$('sw');if(sw)sw.onclick=()=>{if(S.input==='voice'&&micOK){S.input='text'}else{S.input='voice';micOK=true;S.micErr=''}st.set('input',S.input);render()};
  const rg=$('rg');if(rg)rg.onclick=()=>{S.last={g:'D',said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};S.phase='checked';R.res[R.i]='D';speak(ln[1]);render()};
- const rr=$('rr');if(rr)rr.onclick=()=>{S.phase='idle';S.last=null;render()};
- const rn=$('rn');if(rn)rn.onclick=nx;
+ const rr=$('rr');if(rr)rr.onclick=()=>{stopPlay();S.phase='idle';S.last=null;render()};
+ const rn=$('rn');if(rn)rn.onclick=()=>{stopPlay();nx()};
+ const rpr=$('rpr');if(rpr)rpr.onclick=()=>{if(S.playing&&S.pmode==='rprep'){stopPlay();render()}else rpRep(ln[1],false)};
+ const rps=$('rps');if(rps)rps.onclick=()=>{if(S.playing&&S.pmode==='rprep2'){stopPlay();render()}else rpRep(ln[1],true)};
  const ra=$('ra');if(ra)ra.onclick=()=>rpStart(R.k,R.mine);
  const rs=$('rs');if(rs)rs.onclick=()=>rpStart(R.k,R.mine==='B'?'A':'B');
  const ch=document.querySelector('.chat');if(ch&&ch.lastElementChild)ch.lastElementChild.scrollIntoView({block:'nearest'});
