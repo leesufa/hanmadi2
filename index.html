@@ -80,6 +80,9 @@ main{flex:1;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
 .typ input{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
 .typ button{background:var(--teal);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.row1{display:flex;gap:5px;flex-wrap:nowrap;justify-content:center;overflow-x:auto;scrollbar-width:none}.row1::-webkit-scrollbar{display:none}
+.row1 .chip{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none;min-height:38px}
+.dctl{position:sticky;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 0 10px;margin-top:auto}
 .chip{border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;font-size:14px;background:var(--card)}
 .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
 </style>
@@ -449,11 +452,12 @@ function vDrill(){
   :(it[2]&&S.showHint?'<div class="hint">'+esc(it[2])+'</div>':'')+
    (S.phase==='listen'?'<div class="mine" id="live" style="text-align:center;min-height:1.5em"></div>':'')+'<div class="note" style="text-align:center">'+(S.phase==='listen'?'듣고 있어요… 영어로 말해 주세요':S.input==='voice'&&micOK?'마이크를 누르고 영어로 말해 보세요':'영어 문장을 입력하고 확인을 누르세요')+'</div>'+
    (S.input==='text'||!micOK?'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>':''))+
- (done?'<div class="row"><button class="chip'+(S.playing&&S.pmode==='drep'?' on':'')+'" id="drr">'+(S.playing&&S.pmode==='drep'?'반복 멈추기':'정답 반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='drep2'?' on':'')+'" id="drs">'+(S.playing&&S.pmode==='drep2'?'멈추기':'천천히 반복')+'</button></div>':'')+
- (()=>{const x=((S.hist&&S.hist.length)?'<button class="chip" id="drp">◀ 이전 문제</button>':'')+(done&&drFirstOpen()>=0&&drFirstOpen()!==S.i+1&&drFirstOpen()!==S.i?'<button class="chip" id="drgo">풀던 곳으로 ▶</button>':'');return x?'<div class="row">'+x+'</div>':''})()+
- '<div class="row">'+(done?'':(it[2]?'<button class="chip" id="ht">힌트</button>':'')+'<button class="chip" id="sk">나중에 풀기</button><button class="chip" id="gu">모르겠어요</button>')+
- (SR?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로 하기':'말하기로 하기')+'</button>':'')+'</div>'+
- '<div class="ctl"><button class="sq" id="rt" '+(done?'':'disabled')+' aria-label="다시">'+IC.retry+'</button>'+inputUI+'<button class="sq" id="nx" '+(done?'':'disabled')+' aria-label="다음">'+IC.next+'</button></div>'+
+ '<div class="row1">'+
+ (done?'<button class="chip'+(S.playing&&S.pmode==='drep'?' on':'')+'" id="drr">'+(S.playing&&S.pmode==='drep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='drep2'?' on':'')+'" id="drs">'+(S.playing&&S.pmode==='drep2'?'멈추기':'천천히')+'</button>'
+  :(it[2]?'<button class="chip" id="ht">힌트</button>':'')+'<button class="chip" id="sk">나중에</button><button class="chip" id="gu">모르겠어요</button>')+
+ ((S.hist&&S.hist.length)?'<button class="chip" id="drp">◀ 이전</button>':'')+(done&&drFirstOpen()>=0&&drFirstOpen()!==S.i+1&&drFirstOpen()!==S.i?'<button class="chip" id="drgo">풀던 곳 ▶</button>':'')+
+ (SR?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로':'말하기로')+'</button>':'')+'</div>'+
+ '<div class="ctl dctl"><button class="sq" id="rt" '+(done?'':'disabled')+' aria-label="다시">'+IC.retry+'</button>'+inputUI+'<button class="sq" id="nx" '+(done?'':'disabled')+' aria-label="다음">'+IC.next+'</button></div>'+
  (!SR?'<div class="note" style="text-align:center">이 브라우저는 음성 인식을 지원하지 않아 입력 모드로 진행해요. 크롬에서 열어 주세요.</div>':'')+
  (SR&&!DICT&&window.self!==window.top?'<div class="note" style="text-align:center">Claude 화면 안에서는 마이크가 막혀 있어요. 말하기는 index.html 파일을 크롬에서 직접 열어서 하세요.</div>':'')+
  (S.micErr&&S.micErr!=='no-speech'?'<div class="note" style="text-align:center">마이크 오류: '+esc(S.micErr)+'</div>':'')+
