@@ -255,7 +255,7 @@ function grade(alts){
 S.review=st.get('review',{});
 function recordA(g){const l=L();if(!l||!BASE.includes(l)||S.mode==='study')return;
  const p=S.prog[l.id]=S.prog[l.id]||{};const k=S.mode==='test'?'ta':'pa';const a=new Set(p[k]||[]);
- if(g==='A'){a.add(S.order[S.i]);p[k]=[...a];st.set('prog',S.prog)}}
+ if(g==='A'){a.add(S.order[S.i]);p[k]=[...a];st.set('prog',S.prog);if(a.size>=l.items.length&&!S.doneMsg){S.doneMsg=true;setTimeout(()=>toast('세트 완료! 남은 문제는 안 풀고 끝내도 돼요'),400)}}}
 function markStudy(){const l=L();if(!l)return;const p=S.prog[l.id]=S.prog[l.id]||{};p.study=true;st.set('prog',S.prog)}
 function recordReview(it,g){recordA(g);return;const k=it[1];
  if(g==='A'){if(S.review[k]){delete S.review[k];st.set('review',S.review)}}
@@ -274,6 +274,8 @@ function start(mode,only){
  if(sv&&!S.rsAsk&&sv.res&&sv.res.some(Boolean)&&sv.order.length===L().items.length){S.rsAsk={mode,sv};S.view='resume';render();return}
  const n=L().items.length;let o=only||[...Array(n).keys()];
  if(mode==='test')o=shuffle(o);
+ if(rk&&!only){const A=new Set((S.prog[L().id]||{})[mode==='test'?'ta':'pa']||[]);if(A.size&&A.size<n){const ms=o.filter(i=>!A.has(i)),dn=o.filter(i=>A.has(i));o=ms.concat(dn);toast('A 못 받은 '+ms.length+'문제부터 나와요')}}
+ S.doneMsg=false;
  if(rk&&!only)rsSave(null,mode);
  Object.assign(S,{view:mode==='study'?'study':'drill',mode,order:o,i:0,res:[],phase:'idle',last:null,partial:!!only});
  render();if(mode==='study'&&S.auto)speak(cur()[1]);
@@ -452,7 +454,8 @@ function vDrill(){
  const inputUI=S.input==='voice'&&micOK
   ?'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button>'
   :'<div></div>';
- $('main').innerHTML='<div class="card">'+(S.skip&&S.skip.has(S.order[S.i])?'<span class="pill">다시 나온 문제</span>':'')+'<div class="ko">'+esc(it[0])+'</div><div class="en">'+(done?esc(it[1]):blanks(it[1]))+'</div>'+(done?'<button class="play" id="pl" aria-label="듣기">'+IC.spk+'</button>':'')+mine+'</div>'+
+ const rmA=(()=>{const l0=L();if(!BASE.includes(l0))return -1;const A=new Set((S.prog[l0.id]||{})[S.mode==='test'?'ta':'pa']||[]);return l0.items.length-A.size})();
+ $('main').innerHTML='<div class="card">'+(rmA>=0?'<span class="pill" style="'+(rmA?'':'background:var(--A);color:#fff')+'">'+(rmA?'남은 A '+rmA+'개':'세트 완료!')+(A0(S.order[S.i])?' · 이미 A':'')+'</span>':'')+(S.skip&&S.skip.has(S.order[S.i])?'<span class="pill">다시 나온 문제</span>':'')+'<div class="ko">'+esc(it[0])+'</div><div class="en">'+(done?esc(it[1]):blanks(it[1]))+'</div>'+(done?'<button class="play" id="pl" aria-label="듣기">'+IC.spk+'</button>':'')+mine+'</div>'+
  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+MSG[lt.g]+'</div>'
   :(it[2]&&S.showHint?'<div class="hint">'+esc(it[2])+'</div>':'')+
    (S.phase==='listen'?'<div class="mine" id="live" style="text-align:center;min-height:1.5em"></div>':'')+'<div class="note" style="text-align:center">'+(S.phase==='listen'?'듣고 있어요… 영어로 말해 주세요':S.input==='voice'&&micOK?'마이크를 누르고 영어로 말해 보세요':'영어 문장을 입력하고 확인을 누르세요')+'</div>'+
@@ -461,7 +464,7 @@ function vDrill(){
  (done?'<button class="chip'+(S.playing&&S.pmode==='drep'?' on':'')+'" id="drr">'+(S.playing&&S.pmode==='drep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='drep2'?' on':'')+'" id="drs">'+(S.playing&&S.pmode==='drep2'?'멈추기':'천천히')+'</button>'
   :(it[2]?'<button class="chip" id="ht">힌트</button>':'')+'<button class="chip" id="sk">나중에</button><button class="chip" id="gu">모르겠어요</button>')+
  ((S.hist&&S.hist.length)?'<button class="chip" id="drp">◀ 이전</button>':'')+(done&&drFirstOpen()>=0&&drFirstOpen()!==S.i+1&&drFirstOpen()!==S.i?'<button class="chip" id="drgo">풀던 곳 ▶</button>':'')+
- (SR?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로':'말하기로')+'</button>':'')+'</div>'+
+ (SR?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로':'말하기로')+'</button>':'')+'</div>'+(rmA===0?'<button class="btn coral" id="drend">세트 완료 · 여기서 끝내고 결과 보기</button>':'')+
  '<div class="ctl dctl"><button class="sq" id="rt" '+(done?'':'disabled')+' aria-label="다시">'+IC.retry+'</button>'+inputUI+'<button class="sq" id="nx" '+(done?'':'disabled')+' aria-label="다음">'+IC.next+'</button></div>'+
  (!SR?'<div class="note" style="text-align:center">이 브라우저는 음성 인식을 지원하지 않아 입력 모드로 진행해요. 크롬에서 열어 주세요.</div>':'')+
  (SR&&!DICT&&window.self!==window.top?'<div class="note" style="text-align:center">Claude 화면 안에서는 마이크가 막혀 있어요. 말하기는 index.html 파일을 크롬에서 직접 열어서 하세요.</div>':'')+
@@ -478,6 +481,7 @@ function vDrill(){
  const sw=$('sw');if(sw)sw.onclick=()=>{if(S.input==='voice'&&micOK){S.input='text'}else{S.input='voice';micOK=true;S.micErr=''}st.set('input',S.input);render()};
  $('rt').onclick=()=>{stopPlay();S.phase='idle';S.last=null;S.res[S.i]=null;rsSave();render()};
  $('nx').onclick=()=>{S.showHint=false;go(1)};
+ const de=$('drend');if(de)de.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}finish()};
  const pv=$('drp');if(pv)pv.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}const idx=S.hist.pop();const j=S.order.indexOf(idx);if(j>=0)drShow(j)};
  const rs=$('drgo');if(rs)rs.onclick=()=>{stopPlay();const f=drFirstOpen();if(f>=0){S.hist.push(S.order[S.i]);drShow(f)}};
  const rp=$('drr');if(rp)rp.onclick=()=>{if(S.playing&&S.pmode==='drep'){stopPlay();render()}else drRep(false)};
@@ -771,6 +775,7 @@ function rsKey(mode){const l=L();return l&&BASE.includes(l)&&(mode==='practice'|
 function rsSave(clear,mode){const k=rsKey(mode||S.mode);if(!k)return;const o=st.get('resume',{});
  if(clear===null){delete o[k];st.set('resume',o);return}
  if(S.partial||S.view!=='drill')return;o[k]={order:S.order,res:S.res.map(x=>x||null),i:S.i,skip:[...(S.skip||[])]};st.set('resume',o)}
+function A0(i){const l0=L();if(!BASE.includes(l0))return false;return ((S.prog[l0.id]||{})[S.mode==='test'?'ta':'pa']||[]).includes(i)}
 function drFirstOpen(){for(let i=0;i<S.order.length;i++)if(!S.res[i])return i;return -1}
 function drShow(i){stopPlay();S.i=i;S.showHint=false;S.peek=false;const r=S.res[i];
  if(r){S.phase='checked';S.last=(S.lastBy&&S.lastBy[S.order[i]])||{g:r.g,said:'',t:[],r:{hitT:new Set(),hitU:new Set()}}}else{S.phase='idle';S.last=null}render()}
