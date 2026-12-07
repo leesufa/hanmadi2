@@ -81,6 +81,7 @@ main{flex:1;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
 .typ button{background:var(--teal);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .adots{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px;margin-top:-4px}.adots i{width:10px;height:10px;border-radius:50%;background:var(--line);display:block}.adots i.on{background:var(--A)}
+.xw{color:var(--D);text-decoration:underline wavy;font-weight:800}.xwn{color:var(--D);font-size:12px}
 .row1{display:flex;gap:5px;flex-wrap:nowrap;justify-content:center;overflow-x:auto;scrollbar-width:none}.row1::-webkit-scrollbar{display:none}
 .row1 .chip{padding:6px 10px;font-size:13px;white-space:nowrap;flex:none;min-height:38px}
 .dctl{position:sticky;bottom:0;z-index:4;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 0 10px;margin-top:auto}
@@ -238,7 +239,11 @@ function seg(t,u){const ts=new Set(t),pr=new Map();for(let i=0;i<t.length-1;i++)
   if(!ts.has(u[j])&&j<u.length-1&&ts.has(u[j]+u[j+1])){o.push(u[j]+u[j+1]);j++;continue}
   if(!ts.has(u[j])&&pr.has(u[j])){o.push(...pr.get(u[j]));continue}
   o.push(u[j])}return o}
-function compare(target,said){const t=norm(target),u=seg(t,norm(said)),r=lcs(t,u);const sim=(t.length+u.length)?2*r.len/(t.length+u.length):0;return{sim,t,u,r}}
+const FILL=new Set(['uh','um','umm','uhm','er','erm','ah','hmm','mm']);
+function fbMsg(lt){if(lt.g!=='A'&&lt.u&&lt.r&&lt.r.hitU&&lt.t&&lt.r.hitT&&lt.r.hitT.size===lt.t.length&&lt.u.some((w,j)=>!lt.r.hitU.has(j)))return '정답 단어는 다 맞았어요. 빨간 단어를 빼고 다시 말해 보세요.';return MSG[lt.g]}
+function saidHTML(lt){if(!lt.u||!lt.u.length||!lt.r||!lt.r.hitU)return esc(lt.said);const x=lt.u.some((w,j)=>!lt.r.hitU.has(j));
+ return lt.u.map((w,j)=>lt.r.hitU.has(j)?esc(w):'<b class="xw">'+esc(w)+'</b>').join(' ')+(x?'<br><small class="xwn">빨간 단어는 정답에 없는 말이에요 · 빼고 다시 말해 보세요</small>':'')}
+function compare(target,said){const t=norm(target),u=seg(t,norm(said).filter(w=>!(FILL.has(w)&&!t.includes(w)))),r=lcs(t,u);const sim=(t.length+u.length)?2*r.len/(t.length+u.length):0;return{sim,t,u,r}}
 const letter=s=>s>=.97?'A':s>=.75?'B':s>=.5?'C':'D';
 const MSG={A:'대단해요! 원어민 같은 문장이에요.',B:'거의 다 왔어요. 빠진 단어만 확인해요.',C:'뼈대는 잡았어요. 한 번 듣고 다시!',D:'정답을 듣고 따라 말해 보세요.'};
 function grade(alts){
@@ -418,14 +423,14 @@ async function keepAwake(on){try{if(on){if(!WL&&navigator.wakeLock)WL=await navi
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.playing)keepAwake(true)});
 function stopPlay(){S.playing=false;S.pid=(S.pid||0)+1;try{speechSynthesis.cancel()}catch(e){}keepAwake(false)}
 async function playLoop(mode){
- stopPlay();const id=S.pid;S.playing=true;keepAwake(true);S.pmode=mode||'rep';render();
+ stopPlay();const id=S.pid;S.playing=true;keepAwake(true);S.pmode=mode||'rep';if(S.pmode==='auto')S.lap=1;render();
  const ok=()=>S.playing&&id===S.pid&&S.view==='study';
  while(ok()){
   if(S.pmode==='auto'){
    // 기본형: 한국어 → 1초 → 영어 3번(사이 1초) → 다음 문장 (세트 끝에서 멈춤)
    await say(cur()[0],'ko');if(!ok())return;await wait(1000);if(!ok())return;
    for(let r=0;r<3;r++){await say(cur()[1],'en');if(!ok())return;await wait(1000);if(!ok())return}
-   if(S.i<S.order.length-1){S.i++;render()}else{S.playing=false;keepAwake(false);markStudy();render();return}
+   if(S.i<S.order.length-1){S.i++;render()}else{markStudy();if(S.loopSet!==false){S.lap=(S.lap||1)+1;S.i=0;toast('읽기 완료 체크! '+S.lap+'바퀴째 처음부터 다시 들어요');render();await wait(1500);if(!ok())return}else{S.playing=false;keepAwake(false);render();return}}
   }else{
    await say(cur()[1],'en');if(!ok())return;await wait(1000);
   }
@@ -436,13 +441,13 @@ function vStudy(){
  header(L().title,()=>{stopPlay();S.view='lesson';render()},[S.i+1,n]);
  $('main').innerHTML='<div class="card"><div class="ko">'+esc(it[0])+'</div><div class="en" id="en">'+(S.hideEn&&!S.peek?blanks(it[1]):esc(it[1]))+'</div><button class="play" id="pl" aria-label="듣기">'+(pl&&S.pmode==='auto'?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>':IC.spk)+'</button></div>'+
  (it[2]?'<div class="hint">'+esc(it[2])+'</div>':'')+
- (pl&&S.pmode==='auto'?'<div class="note" style="text-align:center">자동 듣기 중 · 스피커를 다시 누르면 멈춰요</div>':'')+
+ (pl&&S.pmode==='auto'?'<div class="note" style="text-align:center">자동 듣기 중'+(S.loopSet!==false?' · '+(S.lap||1)+'바퀴째 · 끝나면 처음부터':'')+' · 스피커를 다시 누르면 멈춰요</div>':'')+
  '<button class="btn '+(pl&&S.pmode==='rep'?'ghost':'coral')+'" id="lp">'+(pl&&S.pmode==='rep'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg> 멈추기':'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg> 반복 듣기')+'</button>'+
- '<div class="row"><button class="chip'+(S.rate===1.5?' on':'')+'" id="sp">1.5배</button><button class="chip'+(S.hideEn?' on':'')+'" id="he">영어 가리기</button><button class="chip'+(S.auto?' on':'')+'" id="au">넘기면 자동 듣기</button></div>'+
+ '<div class="row"><button class="chip'+(S.rate===1.5?' on':'')+'" id="sp">1.5배</button><button class="chip'+(S.hideEn?' on':'')+'" id="he">영어 가리기</button><button class="chip'+(S.auto?' on':'')+'" id="au">넘기면 자동 듣기</button><button class="chip'+(S.loopSet!==false?' on':'')+'" id="lpS">끝나면 처음부터</button></div>'+
  '<div class="ctl"><button class="sq" id="pv" '+(S.i?'':'disabled')+' aria-label="이전">'+IC.prev+'</button><span class="note" style="text-align:center">듣고 소리 내어 3번 따라 읽기</span><button class="sq" id="nx" aria-label="다음">'+IC.next+'</button></div>';
  $('pl').onclick=()=>{if(S.playing&&S.pmode==='auto'){stopPlay();render()}else if(S.auto)playLoop('auto');else{stopPlay();render();speak(it[1])}};$('en').onclick=()=>{if(S.hideEn){S.peek=!S.peek;$('en').innerHTML=S.peek?esc(it[1]):blanks(it[1])}};
 const sp=$('sp');if(sp)sp.onclick=()=>{S.rate=S.rate===1.5?1:1.5;st.set('rate',S.rate);sp.classList.toggle('on',S.rate===1.5);toast('듣기 속도 '+S.rate+'배 · 다음 문장부터 적용돼요')};
- $('he').onclick=()=>{S.hideEn=!S.hideEn;render()};$('au').onclick=()=>{S.auto=!S.auto;if(!S.auto&&S.playing&&S.pmode==='auto')stopPlay();render()};
+ $('he').onclick=()=>{S.hideEn=!S.hideEn;render()};$('lpS').onclick=()=>{S.loopSet=S.loopSet===false;st.set('loopSet',S.loopSet);render();toast(S.loopSet?'세트 끝까지 들으면 처음부터 계속 반복해요':'세트 끝에서 멈춰요')};$('au').onclick=()=>{S.auto=!S.auto;if(!S.auto&&S.playing&&S.pmode==='auto')stopPlay();render()};
  $('lp').onclick=()=>{if(S.playing&&S.pmode==='rep'){stopPlay();render()}else playLoop('rep')};
  $('pv').onclick=()=>{stopPlay();go(-1)};$('nx').onclick=()=>{stopPlay();S.i===n-1?finish():go(1)};
 }
@@ -450,13 +455,13 @@ function vDrill(){
  const it=cur(),n=S.order.length,done=S.phase==='checked',lt=S.last;
  header(L().id==='check'?'점검 시험':S.mode==='test'?'랜덤 테스트':'순서대로 말하기',()=>{try{rec&&rec.abort()}catch(e){}S.view=L().id==='check'?'home':'lesson';render()},[S.i+1,n]);
  let mine='';
- if(done&&lt&&lt.said){mine='<div class="mine">내 답: '+lt.said.split(/\s+/).map(w=>esc(w)).join(' ')+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>'}
+ if(done&&lt&&lt.said){mine='<div class="mine">내 답: '+saidHTML(lt)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>'}
  const inputUI=S.input==='voice'&&micOK
   ?'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button>'
   :'<div></div>';
  const rmA=(()=>{const l0=L();if(!BASE.includes(l0))return -1;const A=new Set((S.prog[l0.id]||{})[S.mode==='test'?'ta':'pa']||[]);return l0.items.length-A.size})();
  $('main').innerHTML='<div class="card">'+(rmA>=0?'<span class="pill" style="'+(rmA?'':'background:var(--A);color:#fff')+'">'+(rmA?'남은 A '+rmA+'개':'세트 완료!')+(A0(S.order[S.i])?' · 이미 A':'')+'</span>':'')+(S.skip&&S.skip.has(S.order[S.i])?'<span class="pill">다시 나온 문제</span>':'')+'<div class="ko">'+esc(it[0])+'</div><div class="en">'+(done?esc(it[1]):blanks(it[1]))+'</div>'+(done?'<button class="play" id="pl" aria-label="듣기">'+IC.spk+'</button>':'')+mine+'</div>'+
- (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+MSG[lt.g]+'</div>'
+ (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div>'
   :(it[2]&&S.showHint?'<div class="hint">'+esc(it[2])+'</div>':'')+
    (S.phase==='listen'?'<div class="mine" id="live" style="text-align:center;min-height:1.5em"></div>':'')+'<div class="note" style="text-align:center">'+(S.phase==='listen'?'듣고 있어요… 영어로 말해 주세요':S.input==='voice'&&micOK?'마이크를 누르고 영어로 말해 보세요':'영어 문장을 입력하고 확인을 누르세요')+'</div>'+
    (S.input==='text'||!micOK?'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>':''))+
@@ -618,7 +623,7 @@ function rpGrade(alts){const ln=rpLine();let best=null;
  for(const a of alts){if(!a||!a.trim())continue;const c=compare(ln[1],a);if(!best||c.sim>best.sim)best={...c,said:a}}
  if(!best)best={sim:0,said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};
  const g=letter(best.sim);S.last={g,...best};S.phase='checked';S.rp.res[S.rp.i]=g;if(g==='A'&&S.rp.mine==='B'){const pk='rp'+S.rp.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(S.rp.i);pp.ra=[...aa];st.set('prog',S.prog)}if(g==='A'||g==='B')speak(ln[1]);render()}
-async function rpRep(t,slow){stopPlay();const id=S.pid;S.playing=true;S.pmode=slow?'rprep2':'rprep';render();
+async function rpRep(t,slow){stopPlay();const id=S.pid;S.playing=true;keepAwake(true);S.pmode=slow?'rprep2':'rprep';render();
  const ok=()=>S.playing&&id===S.pid&&S.view==='rp'&&S.phase==='checked';
  while(ok()){await say(t,'en',slow?0.6:S.rate);if(!ok())return;await wait(1000)}}
 function vRp(){
@@ -630,9 +635,9 @@ function vRp(){
  if(end){const a=R.res.filter(g=>g==='A').length,n=L2.filter(x=>x[0]===R.mine).length;
   cur='<section class="score"><div class="note">대화 끝!</div><div class="big">A '+a+' <small>/ '+n+'</small></div></section><div class="row" style="flex-wrap:nowrap"><button class="btn" id="ra">다시 하기</button><button class="btn coral" id="rs">역할 바꿔서 하기</button></div>'}
  else if(!me){cur='<div class="bub you now"><small>'+esc(sc.w)+' 말하는 중…</small><div>'+esc(ln[1])+'</div><small>'+esc(ln[2])+'</small></div>'}
- else{let mine2='';if(done&&lt&&lt.said)mine2='<div class="mine">내 답: '+esc(lt.said)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>';
+ else{let mine2='';if(done&&lt&&lt.said)mine2='<div class="mine">내 답: '+saidHTML(lt)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>';
   cur='<div class="card" style="min-height:0;padding:20px 16px"><span class="pill">내 차례</span><div class="ko">'+esc(ln[2])+'</div><div class="en">'+(done?esc(ln[1]):blanks(ln[1]))+'</div>'+mine2+'</div>'+
-  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+MSG[lt.g]+'</div><div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
+  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div><div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
    :(S.input==='voice'&&micOK?'<div style="display:grid;place-items:center;gap:6px">'+(S.phase==='listen'?'<div class="mine" id="live" style="min-height:1.5em"></div>':'')+'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button></div>'
      :'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>')+
    '<div class="row"><button class="chip" id="rg">모르겠어요</button>'+(SR||DICT?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로 하기':'말하기로 하기')+'</button>':'')+'</div>')}
@@ -784,7 +789,7 @@ function A0(i){const l0=L();if(!BASE.includes(l0))return false;return ((S.prog[l
 function drFirstOpen(){for(let i=0;i<S.order.length;i++)if(!S.res[i])return i;return -1}
 function drShow(i){stopPlay();S.i=i;S.showHint=false;S.peek=false;const r=S.res[i];
  if(r){S.phase='checked';S.last=(S.lastBy&&S.lastBy[S.order[i]])||{g:r.g,said:'',t:[],r:{hitT:new Set(),hitU:new Set()}}}else{S.phase='idle';S.last=null}render()}
-async function drRep(slow){stopPlay();const id=S.pid,t=cur()[1];S.playing=true;S.pmode=slow?'drep2':'drep';render();
+async function drRep(slow){stopPlay();const id=S.pid,t=cur()[1];S.playing=true;keepAwake(true);S.pmode=slow?'drep2':'drep';render();
  const ok=()=>S.playing&&id===S.pid&&S.view==='drill'&&S.phase==='checked';
  while(ok()){await say(t,'en',slow?0.6:S.rate);if(!ok())return;await wait(1000)}}
 function vResume(){const A=S.rsAsk,l=L(),sv=A.sv,n=sv.res.filter(Boolean).length,tot=sv.order.length,f=sv.res.findIndex(x=>!x);
@@ -831,7 +836,7 @@ const WD=[["February","2월",0],["June","6월",0],["July","7월",0],["August","8
 /* ---- 단어방: 소리 듣고 뜻 짝 맞추기 + 간격 반복 ---- */
 function wPill(){const D=wBuild(),t=D.list.filter(i=>!wOut(i)).length,l=wPend(D).length;return l?'오늘 '+(t-l)+'/'+t:'오늘 완료'}
 const WTOT=150,WNEW=60,WIV=[1,3,7,14,30,60];
-const WSET=new Set(WD.map(w=>w[0]));S.wd=st.get('wd',{});S.rplLoop=st.get('rplLoop',false);S.wslow=st.get('wslow',false);S.wx=st.get('wx',[]).filter(k=>WSET.has(k));
+const WSET=new Set(WD.map(w=>w[0]));S.wd=st.get('wd',{});S.loopSet=st.get('loopSet',true);S.rplLoop=st.get('rplLoop',false);S.wslow=st.get('wslow',false);S.wx=st.get('wx',[]).filter(k=>WSET.has(k));
 const wKey=i=>WD[i][0];
 const wOut=i=>S.wx.includes(wKey(i));
 const wDay=()=>dayIdx();
