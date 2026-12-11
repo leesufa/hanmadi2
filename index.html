@@ -242,14 +242,31 @@ function micRun(){
 
 
 /* ---- 채점 ---- */
-const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
+const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90},MULT={thousand:1e3,lakh:1e5,lakhs:1e5,million:1e6,crore:1e7,crores:1e7};
+// 숫자 말 ↔ 숫자 맞추기: 'seven hundred' = '700', 'two thousand five hundred' = '2500'
+function numW(w){const o=[];let i=0;
+ while(i<w.length){
+  let a=w[i];if(a==='a'&&(w[i+1]==='hundred'||w[i+1] in MULT)){w[i]='one';a='one'}
+  if(!(a in NUM||a in TENS||/^\d+$/.test(a))){o.push(a);i++;continue}
+  let tot=0,cur=0,last='',j=i;
+  for(;j<w.length;j++){const x=w[j];
+   if(/^\d+$/.test(x)){if(last)break;cur=+x;last='u'}
+   else if(x in NUM){if(last==='u'||last==='t'&&NUM[x]>9||last==='t'&&NUM[x]===0)break;cur+=NUM[x];last='u'}
+   else if(x in TENS){if(last==='u'||last==='t')break;cur+=TENS[x];last='t'}
+   else if(x==='hundred'){if(!last||last==='h'||last==='m')break;cur=(cur||1)*100;last='h'}
+   else if(x in MULT){if(!last||last==='m')break;tot+=(cur||1)*MULT[x];cur=0;last='m'}
+   else if(x==='and'&&(last==='h'||last==='m')&&j+1<w.length&&(w[j+1] in NUM||w[j+1] in TENS))continue
+   else break;}
+  o.push(String(tot+cur));i=j}
+ return o}
 function norm(s){
  s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’`]/g,"'").replace(/(\d+):00\b/g,'$1').replace(/%/g,' percent').replace(/\bok\b/g,'okay')
   .replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\bcannot\b/g,'can not').replace(/n't\b/g,' not')
   .replace(/'m\b/g,' am').replace(/'re\b/g,' are').replace(/'ll\b/g,' will').replace(/'ve\b/g,' have').replace(/'d\b/g,' would')
   .replace(/\b(it|he|she|that|what|where|who|there)'s\b/g,'$1 is').replace(/\bo'clock\b/g,'')
-  .replace(/[^a-z0-9' ]/g,' ').replace(/'/g,'');
- return s.split(/\s+/).filter(Boolean).map(w=>w in NUM?String(NUM[w]):w);
+  .replace(/(\d),(?=\d{2,3}\b)/g,'$1').replace(/[^a-z0-9' ]/g,' ').replace(/'/g,'');
+ return numW(s.split(/\s+/).filter(Boolean));
 }
 function lcs(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},()=>new Array(n+1).fill(0));
  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
