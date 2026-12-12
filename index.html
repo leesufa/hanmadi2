@@ -21,6 +21,12 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.nchips .chip{padding:4px 6px;min-height:36px;font-size:13px;color:var(--ink)}.nchips .chip small{opacity:.7}.nchips .chip.fin{background:#e3f6ee;border-color:#13a06f}.nchips .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.nopts{display:grid;gap:8px}.nopts button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:12px;font-size:20px;font-weight:700;color:var(--ink)}
+.npad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.npad button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;height:54px;font-size:24px;font-weight:700;color:var(--ink)}.npad button.ok{background:var(--ink);color:#fff;font-size:18px}
+.ntel{display:flex;justify-content:center;gap:3px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}.ntel span{width:20px;text-align:center}.ntel b{width:10px}.ntel .ok{color:#13a06f}.ntel .ng{color:#e5484d;text-decoration:underline}
+.ntip{background:#fff8dc;border:1px solid #f0d98a;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;display:grid;gap:4px}.ntip b{color:#8a6400;font-size:13px}
+.nrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;border-top:1px dashed #ead79a;padding-top:4px}.nrow em{font-style:normal;font-weight:700}.nrow small{grid-column:1/3;opacity:.7}
 </style>
 </head>
 <body>
@@ -243,22 +249,25 @@ function micRun(){
 
 /* ---- 채점 ---- */
 const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30,fortieth:40,fiftieth:50,sixtieth:60,seventieth:70,eightieth:80,ninetieth:90,hundredth:100};
 const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90},MULT={thousand:1e3,lakh:1e5,lakhs:1e5,million:1e6,crore:1e7,crores:1e7};
 // 숫자 말 ↔ 숫자 맞추기: 'seven hundred' = '700', 'two thousand five hundred' = '2500'
 function numW(w){const o=[];let i=0;
  while(i<w.length){
   let a=w[i];if(a==='a'&&(w[i+1]==='hundred'||w[i+1] in MULT)){w[i]='one';a='one'}
-  if(!(a in NUM||a in TENS||/^\d+$/.test(a))){o.push(a);i++;continue}
-  let tot=0,cur=0,last='',j=i;
+  if(/^\d+(st|nd|rd|th)$/.test(a)){o.push(parseInt(a)+'th');i++;continue}
+  if(!(a in NUM||a in TENS||a in ORDW||/^\d+$/.test(a))){o.push(a);i++;continue}
+  let tot=0,cur=0,last='',j=i,ord=false;
   for(;j<w.length;j++){const x=w[j];
    if(/^\d+$/.test(x)){if(last)break;cur=+x;last='u'}
+   else if(x in ORDW){if(last==='u'||last==='t'&&ORDW[x]>9)break;if(x==='hundredth'){cur=(cur||1)*100}else cur+=ORDW[x];ord=true;j++;break}
    else if(x in NUM){if(last==='u'||last==='t'&&NUM[x]>9||last==='t'&&NUM[x]===0)break;cur+=NUM[x];last='u'}
    else if(x in TENS){if(last==='u'||last==='t')break;cur+=TENS[x];last='t'}
    else if(x==='hundred'){if(!last||last==='h'||last==='m')break;cur=(cur||1)*100;last='h'}
    else if(x in MULT){if(!last||last==='m')break;tot+=(cur||1)*MULT[x];cur=0;last='m'}
    else if(x==='and'&&(last==='h'||last==='m')&&j+1<w.length&&(w[j+1] in NUM||w[j+1] in TENS))continue
    else break;}
-  o.push(String(tot+cur));i=j}
+  o.push(String(tot+cur)+(ord?'th':''));i=j}
  return o}
 function norm(s){
  s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’`]/g,"'").replace(/(\d+):00\b/g,'$1').replace(/%/g,' percent').replace(/\bok\b/g,'okay')
@@ -293,7 +302,7 @@ function grade(alts){
  if(!best)best={sim:0,said:'',t:norm(it[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};
  const g=letter(best.sim);S.last={g,...best};S.phase='checked';
  {const ix=S.order[S.i];S.tries=S.tries||{};if(g==='A')delete S.tries[ix];else S.tries[ix]=(S.tries[ix]||0)+1}
- S.res[S.i]={idx:S.order[S.i],g,said:best.said};recordReview(it,g);S.lastBy=S.lastBy||{};S.lastBy[S.order[S.i]]=S.last;rsSave();
+ S.res[S.i]={idx:S.order[S.i],g,said:best.said};if(g==='A')dyHit(S.order[S.i]);recordReview(it,g);S.lastBy=S.lastBy||{};S.lastBy[S.order[S.i]]=S.last;rsSave();
  if(g==='A'||g==='B')speak(it[1]);
  render();
 }
@@ -343,6 +352,7 @@ function finish(){
 }
 const avg=r=>{const v=r.filter(Boolean);return v.length?Math.round(v.reduce((s,x)=>s+PTS[x.g],0)/v.length*10)/10:0};
 
+const NCAT={dim:'치수',wt:'무게',time:'시간',date:'날짜',site:'현장',tel:'전화번호'},NKEYS=Object.keys(NCAT),NGOAL=10,NSTART=7;
 /* ---- 29일 진도 계획: 12/6(D-29) ~ 1/3(D-1), 1/4 출발 ---- */
 const DEPART=new Date(2027,0,4),PSTART=new Date(2026,11,6),PDAYS=29,DAYMS=864e5;
 const PLAN=[[0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13], [14], [15, 16], [17, 18], [19], [20, 21], [22, 23], [24], [25, 26], [27, 28], [29, 30], [31, 32], [33, 34], [35, 36], [37], [38, 39], [40, 41], [42, 43], [44], [45, 46], [47, 48], [49], [50, 51]]; // 날짜별 세트 고정(문장 추가해도 일정 안 바뀜)
@@ -370,7 +380,7 @@ function planHTML(){
  const upto=Math.max(0,Math.min(PDAYS,di+1));const due=PLAN.slice(0,upto).reduce((x,d)=>x+d.length,0)+RPPLAN.slice(0,upto).reduce((x,d)=>x+d.length,0);
  const gap=done-due;
  const dayS=k=>{const se=PLAN[k].every(i=>setStat(BASE[i]).done),rp=RPPLAN[k].every(r=>rpStat(r).done),ls=lsDone(k),wd=wDoneDay(k);
-  const st0=PLAN[k].some(i=>setStat(BASE[i]).started)||RPPLAN[k].some(r=>rpStat(r).started)||ls||wd;return{se,rp,ls,wd,all:se&&rp&&ls&&wd,core:se&&rp&&wd,st0}};
+  const nd=nDoneDay(k),st0=PLAN[k].some(i=>setStat(BASE[i]).started)||RPPLAN[k].some(r=>rpStat(r).started)||ls||wd||(k>=NSTART&&nSum(k)>0);return{se,rp,ls,wd,nd,all:se&&rp&&ls&&wd&&nd,core:se&&rp&&wd&&nd,st0}};
  let cum=0,pace=0;for(let k=0;k<PDAYS;k++){cum+=PLAN[k].length+RPPLAN[k].length;if(done>=cum)pace=k+1;else break}
  pace=Math.min(pace,(S.prog.word||[]).length);
  const today1=Math.max(0,Math.min(PDAYS,di+1)),lead=pace-Math.max(0,Math.min(PDAYS,di));
@@ -381,20 +391,20 @@ function planHTML(){
  const pad=PSTART.getDay();
  const tiles=Array.from({length:pad},()=>'<span></span>').join('')+PLAN.map((ids,k)=>{const dt=new Date(PSTART.getTime()+k*DAYMS),x=dayS(k);
   const cls=x.all?'done':x.core?'core':(k<di?'late':x.st0?'part':'');
-  return '<button class="pd '+cls+(k===di?' today':'')+(k===sel?' sel':'')+'" data-pd="'+k+'"><span><b>'+(x.all?'✓':(k+1))+'</b>'+md(dt)+'</span><em>'+dot(x.wd,'#ffd34d')+dot(x.se,'#fff')+dot(x.ls,'#c4b1ff')+dot(x.rp,'#ff8a6e')+'</em></button>'}).join('');
+  return '<button class="pd '+cls+(k===di?' today':'')+(k===sel?' sel':'')+'" data-pd="'+k+'"><span><b>'+(x.all?'✓':(k+1))+'</b>'+md(dt)+'</span><em>'+dot(x.wd,'#ffd34d')+dot(x.se,'#fff')+dot(x.ls,'#c4b1ff')+dot(x.rp,'#ff8a6e')+(k>=NSTART?dot(x.nd,'#6fe3c1'):'')+'</em></button>'}).join('');
  const race='<div class="race"><div class="rtrack">'+Array.from({length:PDAYS},(_,k)=>'<i class="'+(k<pace?'on':'')+(k===today1-1?' now':'')+'"></i>').join('')+'</div>'+
   '<div class="rinfo"><span>진도 <b>'+pace+'일차</b>까지 끝 · 오늘 '+(di<0?'시작 전':(today1)+'일차')+'</span><span class="rbadge '+(di<0?'':lead>0?'up':lead<0?'down':'eq')+'">'+(di<0?'준비 중':lead>1?(lead-1)+'일 앞서요':lead===1?'오늘 몫까지 끝!':lead<0?(-lead)+'일 밀렸어요':'계획대로 가는 중')+'</span></div></div>';
  const dt=new Date(PSTART.getTime()+sel*DAYMS);
  const rowsD='<button class="ps" data-wdp="1"><div class="t"><b>단어방 · 오늘 단어</b><small>짝 맞추기 끝까지</small></div><span class="ck'+(wDoneDay(sel)?' ok':'')+'">'+(wDoneDay(sel)?'단어 완료':'단어 전')+'</span></button>'+PLAN[sel].map(i=>{const l=BASE[i],s=setStat(l);
   return '<button class="ps" data-l="'+i+'"><div class="t"><b>'+esc(l.title)+'</b><small>'+esc(l.step)+' · '+s.n+'문장</small></div>'+
-  '<span class="ck'+(s.study?' ok':'')+'">읽기'+(s.study?' 완료':'')+'</span><span class="ck'+(s.pa>=s.n?' ok':'')+'">말하기 '+s.pa+'/'+s.n+'</span><span class="ck'+(s.ta>=s.n?' ok':'')+'">테스트 '+s.ta+'/'+s.n+'</span></button>'}).join('')+'<button class="ps" data-ls="'+lsWhich(sel)+'"><div class="t"><b>듣기 · '+esc(LS[lsWhich(sel)].t)+'</b><small>'+esc(LS[lsWhich(sel)].sub)+'</small></div><span class="ck'+(lsDone(sel)?' ok':'')+'">'+(lsDone(sel)?'듣기 완료':'듣기 전')+'</span></button>'+RPPLAN[sel].map(k=>{const s=rpStat(k);return '<button class="ps" data-rp="'+k+'"><div class="t"><b>대화 · '+esc(RP[k].t)+'</b><small>롤플레이 '+(k+1)+' · 듣기 '+rplCnt(k)+'번 → 내 역할 말하기</small></div><span class="ck'+(s.done?' ok':'')+'">내 대사 A '+s.a+'/'+s.n+'</span></button>'}).join('');
+  '<span class="ck'+(s.study?' ok':'')+'">읽기'+(s.study?' 완료':'')+'</span><span class="ck'+(s.pa>=s.n?' ok':'')+'">말하기 '+s.pa+'/'+s.n+'</span><span class="ck'+(s.ta>=s.n?' ok':'')+'">테스트 '+s.ta+'/'+s.n+'</span></button>'}).join('')+'<button class="ps" data-ls="'+lsWhich(sel)+'"><div class="t"><b>듣기 · '+esc(LS[lsWhich(sel)].t)+'</b><small>'+esc(LS[lsWhich(sel)].sub)+'</small></div><span class="ck'+(lsDone(sel)?' ok':'')+'">'+(lsDone(sel)?'듣기 완료':'듣기 전')+'</span></button>'+(sel>=NSTART?'<button class="ps" data-dyp="1"><div class="t"><b>내 일기</b><small>3문장 쓰기 · 1·3·7일 전 일기 말하기</small></div><span class="ck'+(dyWrote(sel)&&dySpoke(sel)!==false?' ok':'')+'">'+dyPill(sel)+'</span></button>':'')+(sel>=NSTART?'<button class="ps" data-nump="1"><div class="t"><b>숫자 듣기</b><small>치수·무게·시간·날짜·현장·전화번호 각 '+NGOAL+'개 맞히기</small></div><span class="ck'+(nDoneDay(sel)?' ok':'')+'">'+(nDoneDay(sel)?'숫자 완료':'숫자 '+nSum(sel)+'/'+NKEYS.length*NGOAL)+'</span></button>':'')+RPPLAN[sel].map(k=>{const s=rpStat(k);return '<button class="ps" data-rp="'+k+'"><div class="t"><b>대화 · '+esc(RP[k].t)+'</b><small>롤플레이 '+(k+1)+' · 듣기 '+rplCnt(k)+'번 → 내 역할 말하기</small></div><span class="ck'+(s.done?' ok':'')+'">내 대사 A '+s.a+'/'+s.n+'</span></button>'}).join('');
  const head=dl>0?'D-'+dl:dl===0?'D-DAY':'D+'+(-dl);
  const sub=di<0?'1월 4일 출발 · 진도는 12/6(1일차)부터, 미리 시작해도 돼요':di>=PDAYS?'1월 4일 출발 · 29일 진도 기간이 끝났어요':'1월 4일 출발 · 오늘은 '+(di+1)+'일차';
  return '<section class="plan"><div class="dd"><b>'+head+'</b><span>'+sub+'</span></div>'+
   race+'<div>'+
   '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:12px;opacity:.9"><span>단어 '+(S.prog.word||[]).length+'일 · 세트 '+sDone+'/'+BASE.length+' · 듣기 '+(S.prog.listen||[]).length+'일 · 대화 '+rDone+'/'+RP.length+'</span><span>완벽한 날 '+allDays+'일 · 연속 '+streak+'일</span></div></div>'+
-  '<div>'+wk+'<div class="pgrid">'+tiles+'</div><div class="plg"><span><i style="background:#ffd34d"></i>단어</span><span><i style="background:#fff"></i>세트</span><span><i style="background:#c4b1ff"></i>듣기</span><span><i style="background:#ff8a6e"></i>대화</span><span><b class="lg1"></b>4개 다</span><span><b class="lg2"></b>미리 해 둔 날(듣기만 남음)</span></div></div>'+
-  '<div class="pday"><div><b>'+(sel+1)+'일차 · '+md(dt)+' (D-'+Math.round((DEPART-dt)/DAYMS)+')</b><div class="note">단어: 오늘 단어 끝까지 · 세트: 읽기 끝까지 + 말하기·테스트 모두 A · 듣기: 그날 몫(PT·출장기 번갈아) 끝까지 1번 · 대화: 내 역할 말하기 연습에서 내 대사 모두 A(역할 바꾸기는 번외)</div></div>'+rowsD+'</div></section>';
+  '<div>'+wk+'<div class="pgrid">'+tiles+'</div><div class="plg"><span><i style="background:#ffd34d"></i>단어</span><span><i style="background:#fff"></i>세트</span><span><i style="background:#c4b1ff"></i>듣기</span><span><i style="background:#ff8a6e"></i>대화</span><span><i style="background:#6fe3c1"></i>숫자(12/13~)</span><span><b class="lg1"></b>전부 다</span><span><b class="lg2"></b>미리 해 둔 날(듣기만 남음)</span></div></div>'+
+  '<div class="pday"><div><b>'+(sel+1)+'일차 · '+md(dt)+' (D-'+Math.round((DEPART-dt)/DAYMS)+')</b><div class="note">단어: 오늘 단어 끝까지 · 세트: 읽기 끝까지 + 말하기·테스트 모두 A · 듣기: 그날 몫(PT·출장기 번갈아) 끝까지 1번 · 대화: 내 역할 말하기 연습에서 내 대사 모두 A(역할 바꾸기는 번외) · 숫자: 12/13부터 6가지 주제 각 10개 맞히기</div></div>'+rowsD+'</div></section>';
 }
 function vHome(){
  header('한마디 영어');
@@ -406,8 +416,8 @@ function vHome(){
  '<button class="les" id="sett"><div class="t"><b>문장 세트</b><span>'+BASE.length+'세트 · 완료 '+BASE.filter(l=>setStat(l).done).length+'세트 · 누르면 '+(S.setOpen?'접혀요':'펼쳐져요')+'</span></div><span class="fold'+(S.setOpen?' open':'')+'">'+(S.setOpen?'접기':'펼치기')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></button>'+(S.setOpen?'<div class="rpl">'+rows+'</div>':'')+
  '<button class="les" id="lsb"><div class="t"><b>듣기함</b><span>오늘: '+esc(LS[lsWhich(Math.max(0,Math.min(PDAYS-1,dayIdx())))].t)+' · PT와 출장기가 하루씩 번갈아 나와요</span></div><span class="pill">'+(lsDone(Math.max(0,Math.min(PDAYS-1,dayIdx())))?'오늘 완료':'듣기')+'</span></button>'+
  '<button class="les" id="rpt"><div class="t"><b>상황 대화 롤플레이</b><span>'+RP.length+'개 · 완료 '+RP.filter((_,k)=>rpStat(k).done).length+'개 · 누르면 '+(S.rpOpen?'접혀요':'펼쳐져요')+'</span></div><span class="fold'+(S.rpOpen?' open':'')+'">'+(S.rpOpen?'접기':'펼치기')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></button>'+(!S.rpOpen?'':'<div class="rpl">'+RP.map((r,k)=>'<button class="les" data-rp="'+k+'"><div class="t"><b>'+esc(r.t)+'</b><span>'+esc(r.w)+'와 대화 · '+r.l.length+'줄</span></div><span class="pill">'+(rpStat(k).done?'완료':'A '+rpStat(k).a+'/'+rpStat(k).n)+'</span></button>').join('')+'</div>')+
- '<button class="les" id="qnb"><div class="t"><b>궁금 노트</b><span>생활하다 "이거 영어로?" 싶은 말 적기 → 클로드 확인 → 내 문장 세트</span></div><span class="pill">'+(S.qn.items.length?'확인 대기 '+S.qn.items.length:'적기')+'</span></button>'+
- '<button class="les" id="numb"><div class="t"><b>숫자 듣기</b><span>치수·무게·시간·날짜·루피(lakh·crore)·전화번호 · 들리는 숫자 적기 · 진도와 별도</span></div><span class="pill">'+(()=>{const o=S.prog.num||{};return o.d===dayIdx()&&o.n?'오늘 '+o.ok+'/'+o.n:'연습'})()+'</span></button>'+
+ '<button class="les" id="dyb"><div class="t"><b>내 일기</b><span>하루 3문장 쓰기 → 클로드 교정 → 1·3·7일 뒤 한글 보고 말하기</span></div><span class="pill">'+dyPill(Math.max(0,dayIdx()))+'</span></button>'+
+ '<button class="les" id="numb"><div class="t"><b>숫자 듣기</b><span>치수·무게·시간·날짜·현장·전화번호 · 주제마다 '+NGOAL+'개 맞히기 · 12/13부터 진도</span></div><span class="pill">'+(nDoneDay(dayIdx())&&dayIdx()>=NSTART?'오늘 완료':'오늘 '+nSum(dayIdx())+'/'+NKEYS.length*NGOAL)+'</span></button>'+
  (marks?'<button class="les" id="mk"><div class="t"><b>북마크한 문장</b><span>'+marks+'문장 모아서 연습</span></div><span class="pill">복습</span></button>':'')+
  '<button class="btn ghost" id="add">'+IC.plus+' 내 문장 세트 추가</button>'+
  '<div class="row"><span class="note">듣기 속도 (앱 전체)</span>'+[1,1.5].map(r=>'<button class="chip'+(S.rate===r?' on':'')+'" data-r="'+r+'">'+r+'배</button>').join('')+'</div>'+
@@ -418,11 +428,11 @@ function vHome(){
  '<section class="les" style="display:grid;gap:10px;cursor:default"><div class="t"><b>기록 백업</b><span>진도·단어 기록을 파일로 저장해요 · 휴대폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요</span></div>'+
  '<div class="row" style="flex-wrap:nowrap"><button class="btn" id="bkd">백업 파일 내려받기</button><button class="btn ghost" id="bkc">복사하기</button></div>'+
  '<label class="btn ghost" style="display:grid;place-items:center">백업 불러오기<input type="file" id="bkf" accept=".json,application/json" style="display:none"></label></section>';
- $('chk').onclick=chkStart;$('numb').onclick=nOpen;$('qnb').onclick=()=>{S.view='qn';render()};$('bkd').onclick=bkDown;$('bkc').onclick=bkCopy;$('bkf').onchange=e=>{const f=e.target.files[0];if(f)bkLoad(f)};
+ $('chk').onclick=chkStart;$('numb').onclick=nOpen;$('dyb').onclick=dyOpen;$('bkd').onclick=bkDown;$('bkc').onclick=bkCopy;$('bkf').onchange=e=>{const f=e.target.files[0];if(f)bkLoad(f)};
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.li=+b.dataset.l;S.view='lesson';render()});
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;st.set('rate',S.rate);speak('Nice to meet you.');render()});
  const vc=$('vc');if(vc)vc.onchange=()=>{st.set('voice',vc.value);speak('Can I sit here next to the window?')};
- const lsb=$('lsb');if(lsb)lsb.onclick=()=>lsOpen(lsWhich(Math.max(0,Math.min(PDAYS-1,dayIdx()))));const wdb=$('wdb');if(wdb)wdb.onclick=wOpen;document.querySelectorAll('[data-wdp]').forEach(b=>b.onclick=wOpen);
+ const lsb=$('lsb');if(lsb)lsb.onclick=()=>lsOpen(lsWhich(Math.max(0,Math.min(PDAYS-1,dayIdx()))));const wdb=$('wdb');if(wdb)wdb.onclick=wOpen;document.querySelectorAll('[data-wdp]').forEach(b=>b.onclick=wOpen);document.querySelectorAll('[data-nump]').forEach(b=>b.onclick=nOpen);document.querySelectorAll('[data-dyp]').forEach(b=>b.onclick=dyOpen);
  document.querySelectorAll('[data-ls]').forEach(b=>b.onclick=()=>lsOpen(+b.dataset.ls));
  const sett=$('sett');if(sett)sett.onclick=()=>{S.setOpen=!S.setOpen;const y=window.scrollY;render();window.scrollTo(0,y)};
  const rpt=$('rpt');if(rpt)rpt.onclick=()=>{S.rpOpen=!S.rpOpen;const y=window.scrollY;render();window.scrollTo(0,y)};
@@ -532,7 +542,7 @@ function vDrill(){
  $('rt').onclick=()=>{stopPlay();S.phase='idle';S.last=null;S.res[S.i]=null;rsSave();render();autoMic()};
  $('nx').onclick=()=>{S.showHint=false;go(1)};
  memoBind(it[1]);
- const dps=$('drpass');if(dps)dps.onclick=()=>{stopPlay();const ix=S.order[S.i];delete S.tries[ix];S.last={...S.last,g:'A'};S.res[S.i]={idx:ix,g:'A',said:S.last.said,pass:true};recordReview(it,'A');S.lastBy[ix]=S.last;rsSave();toast('A로 통과! 어려운 문장은 책갈피로 표시해 두세요');S.showHint=false;go(1)};
+ const dps=$('drpass');if(dps)dps.onclick=()=>{stopPlay();const ix=S.order[S.i];delete S.tries[ix];S.last={...S.last,g:'A'};S.res[S.i]={idx:ix,g:'A',said:S.last.said,pass:true};dyHit(ix);recordReview(it,'A');S.lastBy[ix]=S.last;rsSave();toast('A로 통과! 어려운 문장은 책갈피로 표시해 두세요');S.showHint=false;go(1)};
  const de=$('drend');if(de)de.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}finish()};
  const pv=$('drp');if(pv)pv.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}const idx=S.hist.pop();const j=S.order.indexOf(idx);if(j>=0)drShow(j)};
  const fr=d=>()=>{try{rec&&rec.abort()}catch(e){}try{DICT&&S.phase==='listen'&&DICT.stop()}catch(e){}const j=S.i+d;if(j>=0&&j<n)drShow(j)};
@@ -671,7 +681,7 @@ async function rpStep(){const R=S.rp;if(!R||S.view!=='rp')return;const ln=rpLine
 function rpGrade(alts){const ln=rpLine();let best=null;
  for(const a of alts){if(!a||!a.trim())continue;const c=compare(ln[1],a);if(!best||c.sim>best.sim)best={...c,said:a}}
  if(!best)best={sim:0,said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};
- const g=letter(best.sim);S.last={g,...best};S.phase='checked';S.rp.res[S.rp.i]=g;if(g==='A'&&S.rp.mine==='B'){const pk='rp'+S.rp.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(S.rp.i);pp.ra=[...aa];st.set('prog',S.prog)}if(g==='A'||g==='B')speak(ln[1]);render()}
+ const g=letter(best.sim);S.last={g,...best};S.phase='checked';S.rp.res[S.rp.i]=g;{const T=S.rp.tries=S.rp.tries||{};if(g==='A')delete T[S.rp.i];else T[S.rp.i]=(T[S.rp.i]||0)+1}if(g==='A'&&S.rp.mine==='B'){const pk='rp'+S.rp.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(S.rp.i);pp.ra=[...aa];st.set('prog',S.prog)}if(g==='A'||g==='B')speak(ln[1]);render()}
 async function rpRep(t,slow){stopPlay();const id=S.pid;S.playing=true;keepAwake(true);S.pmode=slow?'rprep2':'rprep';render();
  const ok=()=>S.playing&&id===S.pid&&S.view==='rp'&&S.phase==='checked';
  while(ok()){await say(t,'en',slow?0.6:S.rate);if(!ok())return;await wait(1000)}}
@@ -686,7 +696,7 @@ function vRp(){
  else if(!me){cur='<div class="bub you now"><small>'+esc(sc.w)+' 말하는 중…</small><div>'+esc(ln[1])+'</div><small>'+esc(ln[2])+'</small></div>'}
  else{let mine2='';if(done&&lt&&lt.said)mine2='<div class="mine">내 답: '+saidHTML(lt)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>';
   cur='<div class="card" style="min-height:0;padding:20px 16px"><span class="pill">내 차례</span><div class="ko">'+esc(ln[2])+'</div><div class="en">'+(done?esc(ln[1]):blanks(ln[1]))+'</div>'+mine2+'</div>'+
-  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div><div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
+  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div>'+(lt.g!=='A'&&(R.tries||{})[R.i]>=5?'<button class="btn coral" id="rppass">'+R.tries[R.i]+'번 시도했어요 · A로 통과 →</button>':lt.g!=='A'&&(R.tries||{})[R.i]?'<div class="note" style="text-align:center">이 문장 '+R.tries[R.i]+'/5번째 · 5번 틀리면 A로 통과 버튼이 생겨요</div>':'')+'<div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
    :(S.input==='voice'&&micOK?'<div style="display:grid;place-items:center;gap:6px">'+(S.phase==='listen'?'<div class="mine" id="live" style="min-height:1.5em"></div>':'')+'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button></div>'
      :'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>')+
    '<div class="row"><button class="chip" id="rg">모르겠어요</button>'+(SR||DICT?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로 하기':'말하기로 하기')+'</button>':'')+'</div>')}
@@ -699,6 +709,7 @@ function vRp(){
  const rg=$('rg');if(rg)rg.onclick=()=>{S.last={g:'D',said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};S.phase='checked';R.res[R.i]='D';speak(ln[1]);render()};
  const rr=$('rr');if(rr)rr.onclick=()=>{stopPlay();S.phase='idle';S.last=null;render();autoMic()};
  const rn=$('rn');if(rn)rn.onclick=()=>{stopPlay();nx()};
+ const rpp=$('rppass');if(rpp)rpp.onclick=()=>{stopPlay();delete R.tries[R.i];R.res[R.i]='A';if(R.mine==='B'){const pk='rp'+R.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(R.i);pp.ra=[...aa];st.set('prog',S.prog)}toast('A로 통과!');nx()};
  const rpr=$('rpr');if(rpr)rpr.onclick=()=>{if(S.playing&&S.pmode==='rprep'){stopPlay();render()}else rpRep(ln[1],false)};
  const rps=$('rps');if(rps)rps.onclick=()=>{if(S.playing&&S.pmode==='rprep2'){stopPlay();render()}else rpRep(ln[1],true)};
  const ra=$('ra');if(ra)ra.onclick=()=>rpStart(R.k,R.mine);
@@ -766,65 +777,97 @@ function dec(x){const s=String(x).split('.');return nw(+s[0])+(s[1]?' point '+s[
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const ORD=['','first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth','thirteenth','fourteenth','fifteenth','sixteenth','seventeenth','eighteenth','nineteenth','twentieth','twenty-first','twenty-second','twenty-third','twenty-fourth','twenty-fifth','twenty-sixth','twenty-seventh','twenty-eighth','twenty-ninth','thirtieth','thirty-first'];
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const NCAT={dim:'치수',wt:'무게',time:'시간',date:'날짜',inr:'루피',site:'현장',tel:'전화번호'};
-const NHINT={dim:'숫자만 · 예: 2350 / 2.2',wt:'숫자만 · 예: 850 / 1.5',time:'시:분 · 예: 7:30',date:'월/일 · 예: 1/4',inr:'숫자만 · 예: 250000',site:'숫자만 · 예: 20 / -2',tel:'숫자만 · 예: 9811223344'};
+const TEENTY='-teen(13~19)은 뒤에 힘: thir-TEEN / -ty(30~90)는 앞에 힘: THIR-ty · 끝 n 소리가 들리면 teen';
+const TIMESHEET=[['seven o\'clock','7:00','o\'clock = 정각'],['three oh five','3:05','oh = 0 · 분이 한 자리일 때'],['four twenty','4:20','시 + 분 그대로 읽기(가장 흔함)'],['ten past six','6:10','past = ~ 지나서 · 6시에서 10분 지남'],['quarter past three','3:15','quarter = 15분(1/4시간)'],['half past two','2:30','half = 30분 · 2시에서 반 지남'],['twenty to five','4:40','to = ~ 전 · 5시 되기 20분 전'],['quarter to nine','8:45','9시 되기 15분 전'],['seven a.m. / p.m.','오전 7시 / 오후 7시','a.m. 오전 · p.m. 오후'],['in the morning / afternoon / evening','오전 / 오후 / 저녁','noon 정오 · midnight 자정']];
+function tTip(say,h,m){if(/o'clock/.test(say))return "o'clock = 정각 · "+N1[h]+" o'clock = "+h+':00';
+ if(/half past/.test(say))return 'half past '+N1[h]+' = '+h+'시에서 반(30분) 지남 = '+h+':30 · '+(h%12+1)+':30 아님';
+ if(/quarter past/.test(say))return 'quarter = 15분 · quarter past '+N1[h]+' = '+h+'시 15분 지남 = '+h+':15';
+ if(/quarter to/.test(say))return 'to = ~ 전 · quarter to '+N1[h%12+1]+' = '+(h%12+1)+'시 되기 15분 전 = '+h+':45';
+ if(/ past /.test(say))return 'past = ~ 지나서 · '+w99(m)+' past '+N1[h]+' = '+h+'시 '+m+'분 지남 = '+h+':'+String(m).padStart(2,'0');
+ if(/ to /.test(say))return 'to = ~ 전 · '+w99(60-m)+' to '+N1[h%12+1]+' = '+(h%12+1)+'시 되기 '+(60-m)+'분 전 = '+h+':'+String(m).padStart(2,'0')+' (앞 시간으로 계산)';
+ if(/ oh /.test(say))return 'oh = 숫자 0 · '+N1[h]+' oh '+N1[m]+' = '+h+':0'+m;
+ return '시 + 분을 그대로 읽기 · '+say.replace(/ (a\.m\.|p\.m\.|in the .*)$/,'')+' = '+h+':'+String(m).padStart(2,'0')}
+const TEEN={13:30,14:40,15:50,16:60,17:70,18:80,19:90,30:13,40:14,50:15,60:16,70:17,80:18,90:19};
+function numDis(n,o){o=o||{};const out=[],add=x=>{x=Math.round(x*100)/100;if(x!==n&&(o.neg||x>0)&&(!o.max||x<=o.max)&&(!o.int||Number.isInteger(x))&&!out.includes(x))out.push(x)};
+ const a=Math.abs(n),sg=n<0?-1:1;
+ if(TEEN[a])add(sg*TEEN[a]);const hd=Math.floor(a/100),r=a%100;if(a>=1000&&TEEN[hd])add(sg*(TEEN[hd]*100+r));if(a>=100&&TEEN[r])add(sg*(hd*100+TEEN[r]));
+ const s=String(a);for(let i=0;i<s.length-1;i++)if(s[i]!==s[i+1]&&s[i]!=='.'&&s[i+1]!=='.')add(sg*parseFloat(s.slice(0,i)+s[i+1]+s[i]+s.slice(i+2)));
+ add(n*10);add(n/10);
+ const step=Number.isInteger(n)?(a>=1000?100:a>=100?10:1):0.1;[1,-1,2,-2,5,-5,10,-10].forEach(k=>add(n+k*step));
+ return out}
+function pick4(cands,first){const c=[...new Set(cands)];const pri=c.slice(0,first||2),rest=shuffle(c.slice(first||2));return pri.concat(rest).slice(0,4)}
 const NGEN={
  dim(){if(Math.random()<.65){let n=ri(1,180)*50;if(Math.random()<.3)n=ri(10,900)*10;
    const pair=n>=1100&&n<10000&&n%1000!==0&&Math.floor(n/100)%10!==0&&Math.random()<.5;
    const say=pair?w99(Math.floor(n/100))+(n%100?' '+(n%100<10?'oh '+N1[n%100]:w99(n%100)):' hundred')+' millimeters':nw(n)+' millimeters';
-   return{say,ans:String(n),show:n.toLocaleString('en-US')+' mm',ko:n.toLocaleString('ko-KR')+'밀리미터'}}
-  if(Math.random()<.5){const v=ri(5,95)/10;return{say:dec(v)+' meters',ans:String(v),show:v+' m',ko:v+'미터'}}
-  const v=ri(5,150);return{say:nw(v)+' centimeters',ans:String(v),show:v+' cm',ko:v+'센티미터'}},
- wt(){if(Math.random()<.55){const v=ri(2,80)*25;return{say:nw(v)+pick([' kilograms',' kilos',' kg']).replace(' kg',' kilograms'),ans:String(v),show:v.toLocaleString('en-US')+' kg',ko:v+'킬로그램'}}
-  const v=pick([ri(1,30)/2,ri(10,95)/10]);return{say:dec(v)+(v===1?' ton':' tons'),ans:String(v),show:v+' t',ko:v+'톤'}},
- time(){const h=ri(1,12),m=pick([0,0,5,10,15,15,20,30,30,30,40,45,45,50,55]);let say;
-  const ap=Math.random()<.35?pick([' a.m.',' p.m.',' in the morning',' in the afternoon']):'';
+   const f=v=>v.toLocaleString('en-US')+' mm';
+   return{say,show:f(n),ko:n.toLocaleString('ko-KR')+'밀리미터',opts:pick4(numDis(n,{int:true}).map(f)),tip:pair?'두 자리씩 끊어 읽기 · '+say.replace(' millimeters','')+' = '+n.toLocaleString('en-US'):'millimeter = mm · thousand = 1,000 / hundred = 100'}}
+  if(Math.random()<.5){const v=ri(5,95)/10,f=x=>x+' m';return{say:dec(v)+' meters',show:f(v),ko:v+'미터',opts:pick4(numDis(v).map(f)),tip:'point = 소수점 · '+dec(v)+' = '+v}}
+  const v=ri(5,150),f=x=>x+' cm';return{say:nw(v)+' centimeters',show:f(v),ko:v+'센티미터',opts:pick4(numDis(v,{int:true}).map(f)),tip:TEEN[v]||TEEN[v%100]?TEENTY:v>=100?'hundred = 100 · '+nw(v)+' = '+v:'centimeter = cm · 1 m = 100 cm'}},
+ wt(){if(Math.random()<.55){const v=ri(2,80)*25,u=pick([' kilograms',' kilos']),f=x=>x.toLocaleString('en-US')+' kg';return{say:nw(v)+u,show:f(v),ko:v+'킬로그램',opts:pick4(numDis(v,{int:true}).map(f)),tip:'kilos = kilograms = kg'+(TEEN[v%100]||TEEN[Math.floor(v/100)]?' · '+TEENTY:'')}}
+  const v=pick([ri(1,30)/2,ri(10,95)/10]),f=x=>x+' t';return{say:dec(v)+(v===1?' ton':' tons'),show:f(v),ko:v+'톤',opts:pick4(numDis(v).map(f)),tip:'point = 소수점 · '+dec(v)+' = '+v+' · ton = 1,000 kg'}},
+ time(){const h=ri(1,12),m=pick([0,5,10,15,15,20,25,30,30,35,40,45,45,50,55]);let say;
+  const ap=Math.random()<.3?pick([' a.m.',' p.m.',' in the morning',' in the afternoon']):'';
   const r=Math.random();
-  if(m===30&&r<.5)say='half past '+N1[h];else if(m===15&&r<.5)say='quarter past '+N1[h];
-  else if(m===45&&r<.5)say='quarter to '+N1[h%12+1];else if(m&&m<30&&r<.3)say=w99(m)+' past '+N1[h];
-  else if(m>30&&r<.3)say=w99(60-m)+' to '+N1[h%12+1];else say=m===0?N1[h]+" o'clock":N1[h]+' '+(m<10?'oh '+N1[m]:w99(m));
-  const pm=/p\.m\.|afternoon/.test(ap);return{say:say+ap,ans:h+':'+String(m).padStart(2,'0'),show:h+':'+String(m).padStart(2,'0')+(ap?(pm?' PM':' AM'):''),ko:(pm?'오후 ':ap?'오전 ':'')+h+'시'+(m?' '+m+'분':'')}},
+  if(m===30&&r<.6)say='half past '+N1[h];else if(m===15&&r<.6)say='quarter past '+N1[h];
+  else if(m===45&&r<.6)say='quarter to '+N1[h%12+1];else if(m&&m<30&&r<.5)say=w99(m)+' past '+N1[h];
+  else if(m>30&&r<.5)say=w99(60-m)+' to '+N1[h%12+1];else say=m===0?N1[h]+" o'clock":N1[h]+' '+(m<10?'oh '+N1[m]:w99(m));
+  const f=(a,b)=>a+':'+String(b).padStart(2,'0'),H=h%12+1,P=(h+10)%12+1,c=[];
+  if(/ to /.test(say)){c.push(f(H,60-m),f(H,m),f(h,60-m))}else if(/past/.test(say)){c.push(f(P,m),f(h,60-m),f(H,m))}
+  if(TEEN[m])c.push(f(h,TEEN[m]));c.push(f(H,m),f(P,m));if(m===15)c.push(f(h,45));if(m===45)c.push(f(h,15));if(m%5===0&&m)c.push(f(h,(m+5)%60));c.push(f(h,(m+10)%60),f(H,(m+30)%60));
+  const pm=/p\.m\.|afternoon/.test(ap);const ans=f(h,m);
+  return{say:say+ap,show:ans,ko:(pm?'오후 ':ap?'오전 ':'')+h+'시'+(m?' '+m+'분':''),opts:pick4(c.filter(x=>x!==ans),3),tip:tTip(say,h,m)+(ap?' · a.m. 오전 / p.m. 오후':'')}},
  date(){const mo=ri(1,12),d=ri(1,mo===2?28:30);const say=Math.random()<.5?MON[mo-1]+' '+ORD[d]:'the '+ORD[d]+' of '+MON[mo-1];
-  return{say,ans:mo+'/'+d,show:MON[mo-1]+' '+d,ko:mo+'월 '+d+'일'}},
- inr(){const r=Math.random();let n,say;
-  if(r<.3){n=ri(1,99)*1000+(Math.random()<.3?ri(1,9)*100:0);say=nw(n)}
-  else if(r<.75){n=ri(1,99)*1e5+(Math.random()<.5?ri(1,9)*1e4:0);say=nwIn(n)}
-  else if(r<.9){const v=ri(10,95)/10;n=Math.round(v*1e7);say=dec(v)+' crore'}
-  else{n=ri(1,20)*1e7+(Math.random()<.5?ri(1,9)*1e6:0);say=nwIn(n)}
-  const man=n>=1e4&&n%1e4===0?(n/1e4).toLocaleString('ko-KR')+'만':n.toLocaleString('ko-KR');return{say:say+' rupees',ans:String(n),show:'₹'+n.toLocaleString('en-IN'),ko:man+' 루피'}},
+  const f=(a,b)=>a+'월 '+b+'일',c=[];const T={3:30,30:3,13:30,12:20,20:12,2:22,22:2,1:21,21:1,4:14,14:4,5:15,15:5,6:16,16:6,7:17,17:7,8:18,18:8,9:19,19:9,23:3,24:4,25:5,26:6,27:7,28:8,29:9};
+  if(TEEN[d]&&TEEN[d]<=30)c.push(f(mo,TEEN[d]));if(T[d])c.push(f(mo,T[d]));c.push(f(mo%12+1,d),f((mo+10)%12+1,d));[1,-1,2,10,-10].forEach(k=>{const x=d+k;if(x>=1&&x<=30)c.push(f(mo,x))});
+  return{say,show:f(mo,d),ko:MON[mo-1]+' '+d,opts:pick4(c,2),tip:(/^the/.test(say)?'the 서수 of 월 = 월 + 서수 · the '+ORD[d]+' of '+MON[mo-1]+' = '+MON[mo-1]+' '+ORD[d]+' · ':'')+'날짜는 서수로 읽어요(first, second, third…)'+(TEEN[d]||d===3||d===30?' · third(3) / thirteenth(13) / thirtieth(30)':'')}},
  site(){const t=ri(0,4);
-  if(t===0){const v=ri(5,30);return{say:'wind speed is '+nw(v)+' meters per second',ans:String(v),show:v+' m/s',ko:'풍속 초속 '+v+'미터'}}
-  if(t===1){const v=pick([12,16,20,24,30]);return{say:'use the M '+nw(v)+' bolts',ans:String(v),show:'M'+v+' bolt',ko:'M'+v+' 볼트'}}
-  if(t===2){const v=ri(2,31);const o=ORD[v]||nw(v);return{say:'we are on the '+o+' floor',ans:String(v),show:v+'F',ko:v+'층'}}
-  if(t===3){const v=ri(-2,0);return{say:'go to level '+(v<0?'minus '+N1[-v]:'zero'),ans:String(v),show:'Level '+v,ko:'레벨 '+v}}
-  const v=ri(2,60);return{say:'we need '+nw(v)+' pieces',ans:String(v),show:v+' pcs',ko:v+'개'}},
+  if(t===0){const v=ri(5,30),f=x=>x+' m/s';return{say:'wind speed is '+nw(v)+' meters per second',show:f(v),ko:'풍속 초속 '+v+'미터',opts:pick4(numDis(v,{int:true}).map(f)),tip:'per second = 초당 · '+(TEEN[v]?TEENTY:'초속 20 m/s 넘으면 인양 중지')}}
+  if(t===1){const v=pick([12,16,20,24,30]),f=x=>'M'+x+' bolt';return{say:'use the M '+nw(v)+' bolts',show:f(v),ko:'M'+v+' 볼트',opts:pick4([12,16,20,24,30,13,60,40,22].filter(x=>x!==v).map(f),0),tip:'M + 숫자 = 볼트 지름(mm) · M twenty = M20'}}
+  if(t===2){const v=ri(2,31),f=x=>x+'F';return{say:'we are on the '+ORD[v]+' floor',show:f(v),ko:v+'층',opts:pick4(numDis(v,{int:true,max:40}).map(f)),tip:'층은 서수 · on the '+ORD[v]+' floor = '+v+'층'+(TEEN[v]||v===3||v===30?' · third / thirteenth / thirtieth 구분':'')}}
+  if(t===3){const v=ri(-2,1),f=x=>'Level '+x;return{say:'go to level '+(v<0?'minus '+N1[-v]:v?N1[v]:'zero'),show:f(v),ko:'레벨 '+v,opts:pick4([-3,-2,-1,0,1,2].filter(x=>x!==v).map(f),0),tip:'minus = 마이너스(지하) · level minus one = Level -1'}}
+  const v=ri(2,60),f=x=>x+' pcs';return{say:'we need '+nw(v)+' pieces',show:f(v),ko:v+'개',opts:pick4(numDis(v,{int:true}).map(f)),tip:'pieces = 개(pcs) · '+(TEEN[v]?TEENTY:'piece = 한 개')}},
  tel(){let d=pick(['9','8','7'])+Array.from({length:9},()=>ri(0,9)).join('');if(Math.random()<.4){const i=ri(1,7);d=d.slice(0,i)+d[i]+d.slice(i+1)}
-  const g=[d.slice(0,5),d.slice(5)];const sp=x=>{const o=[];for(let i=0;i<x.length;i++){if(x[i+1]===x[i]&&Math.random()<.8){o.push('double '+N1[+x[i]]);i++}else o.push(N1[+x[i]])}return o.join(' ')};
-  return{say:'my number is '+sp(g[0])+', '+sp(g[1]),ans:d,show:d.slice(0,5)+' '+d.slice(5),ko:'전화번호'}}
+  const g=[d.slice(0,5),d.slice(5)];const sp=x=>{const o=[];for(let i=0;i<x.length;i++){if(x[i+1]===x[i]&&Math.random()<.8){o.push('double '+N1[+x[i]]);i++}else o.push(x[i]==='0'&&Math.random()<.5?'oh':N1[+x[i]])}return o.join(' ')};
+  const say='my number is '+sp(g[0])+', '+sp(g[1]);
+  return{say,show:d.slice(0,5)+' '+d.slice(5),ans:d,ko:'전화번호',tip:'인도 휴대폰은 10자리 · 5자리씩 끊어 읽어요'+(/double/.test(say)?' · double five = 55':'')+(/\boh\b/.test(say)?' · oh = 0':'')}}
 };
-function nNorm(s,c){s=String(s).trim().replace(/[,\s₹]/g,'');if(c==='time'){const m=s.match(/^(\d{1,2})[:.]?(\d{2})$/);return m?(+m[1])+':'+m[2]:s}
- if(c==='date'){const m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})$/);return m?(+m[1])+'/'+(+m[2]):s}return /^-?\d*\.?\d+$/.test(s)?String(parseFloat(s)):s}
-function nNew(){const cs=S.ncat==='all'?Object.keys(NGEN):[S.ncat];const c=pick(cs);S.nq={c,...NGEN[c](),res:null,tries:0}}
+function nDay(k){const D=S.prog.numDay=S.prog.numDay||{};return D[k]=D[k]||{}}
+function nDoneDay(k){if(k<NSTART)return true;const o=(S.prog.numDay||{})[k]||{};return NKEYS.every(c=>(o[c]||0)>=NGOAL)}
+function nSum(k){const o=(S.prog.numDay||{})[k]||{};return NKEYS.reduce((x,c)=>x+Math.min(NGOAL,o[c]||0),0)}
+function nNextCat(){const o=nDay(dayIdx());return NKEYS.find(c=>(o[c]||0)<NGOAL)}
+function nNew(){const c=S.ncat;if(S.nre&&S.nre.c===c&&--S.nre.wait<=0){const q=S.nre.q;S.nre=null;S.nq={...q,res:null,my:null,again:true,ch:q.c==='tel'?null:shuffle([q.show].concat(q.opts))};S.ntel='';return}
+ const q={c,...NGEN[c]()};q.ch=c==='tel'?null:shuffle([q.show].concat(q.opts));q.res=null;S.nq=q;S.ntel=''}
 function nSay(){speak(S.nq.say,S.nslow?0.6:S.rate)}
-function nOpen(){stopPlay();S.ncat=S.ncat||'all';nNew();S.view='num';render();setTimeout(nSay,300)}
-function nStat(){const d=dayIdx(),o=S.prog.num||{};if(o.d!==d){o.d=d;o.ok=0;o.n=0}S.prog.num=o;return o}
+function nOpen(){stopPlay();S.ncat=nNextCat()||S.ncat||'dim';if(!NCAT[S.ncat])S.ncat='dim';S.nre=null;nNew();S.view='num';render();setTimeout(nSay,300)}
 function vNum(){
  header('숫자 듣기',()=>{stopPlay();S.view='home';render()});
- const Q=S.nq,o=nStat(),done=Q.res!=null;
- $('main').innerHTML='<section class="hero" style="padding:14px 16px;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>들리는 숫자를 적어요</b><span>오늘 '+o.ok+' / '+o.n+' 맞힘</span></div>'+
-  '<div class="row" style="gap:6px">'+['all'].concat(Object.keys(NCAT)).map(c=>'<button class="chip'+(S.ncat===c?' on':'')+'" data-nc="'+c+'">'+(c==='all'?'전체':NCAT[c])+'</button>').join('')+'</div></section>'+
-  '<div class="card" style="min-height:190px"><span class="pill">'+NCAT[Q.c]+'</span><button class="play" id="nsay" aria-label="듣기">'+IC.spk+'</button>'+
-  (done?'<div class="en" style="font-size:26px">'+esc(Q.show)+'</div><div class="ko">'+esc(Q.ko)+'</div><div class="mine">'+esc(Q.say)+'</div>':'<div class="note">'+NHINT[Q.c]+'</div>')+'</div>'+
-  (done?'<div class="fb"><span class="g g'+(Q.res?'A':'D')+'">'+(Q.res?'O':'X')+'</span>'+(Q.res?'정답이에요!':'정답은 '+esc(Q.ans)+' · 내 답 '+esc(Q.my))+'</div><button class="btn coral" id="nnx">다음 문제</button>'
-   :'<form class="typ" id="nf"><input id="ni" autocomplete="off" inputmode="'+(Q.c==='time'||Q.c==='date'||Q.c==='site'?'text':'decimal')+'" placeholder="'+NHINT[Q.c].split(' · ')[1]+'"><button>확인</button></form><div class="row"><button class="chip" id="nno">모르겠어요</button></div>')+
-  '<div class="row"><button class="chip'+(S.nslow?' on':'')+'" id="nsl">천천히</button><button class="chip" id="nrp">다시 듣기</button></div>';
+ const Q=S.nq,o=nDay(dayIdx()),done=Q.res!=null,cnt=c=>Math.min(NGOAL,o[c]||0),tot=NKEYS.reduce((x,c)=>x+cnt(c),0);
+ const tel=Q.c==='tel',tv=S.ntel||'';
+ const telBox=!tel?'':'<div class="ntel">'+Array.from({length:10},(_,i)=>{const ch=done?(Q.my||'')[i]||'':tv[i]||'';const cls=done?(ch===Q.ans[i]?'ok':'ng'):'';return (i===5?'<b></b>':'')+'<span class="'+cls+'">'+(ch||'·')+'</span>'}).join('')+'</div>';
+ $('main').innerHTML='<section class="hero" style="padding:12px 14px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>오늘 숫자 '+tot+' / '+NKEYS.length*NGOAL+'</b><span>주제마다 '+NGOAL+'개 맞히기</span></div>'+
+  '<div class="nchips">'+NKEYS.map(c=>'<button class="chip'+(S.ncat===c?' on':'')+(cnt(c)>=NGOAL?' fin':'')+'" data-nc="'+c+'">'+NCAT[c]+' <small>'+(cnt(c)>=NGOAL?'✓':cnt(c)+'/'+NGOAL)+'</small></button>').join('')+'</div></section>'+
+  '<div class="card" style="min-height:0;padding:16px;gap:8px"><span class="pill">'+NCAT[Q.c]+(Q.again?' · 다시 나온 문제':'')+'</span><button class="play" id="nsay" aria-label="듣기">'+IC.spk+'</button>'+
+  (done?'<div class="en" style="font-size:24px">'+esc(Q.show)+'</div><div class="mine">'+esc(Q.say)+'</div>':'<div class="note">'+(tel?'숫자 패드로 들리는 번호를 찍어요':'들리는 숫자를 골라요')+'</div>')+(tel?telBox:'')+'</div>'+
+  (done?'<div class="fb"><span class="g g'+(Q.res?'A':'D')+'">'+(Q.res?'O':'X')+'</span>'+(Q.res?'정답이에요!':'틀렸어요'+(tel?'':' · 내 답 '+esc(Q.my))+' · 이 문제는 조금 뒤 다시 나와요')+'</div>'+
+    (Q.tip&&(!Q.res||Q.c==='time')?'<div class="ntip"><b>'+(Q.res?'알고 가기':'이렇게 읽어요')+'</b>'+esc(Q.tip)+'</div>':'')+
+    '<button class="btn coral" id="nnx">'+(cnt(Q.c)>=NGOAL&&S.ncat===Q.c&&nNextCat()?NCAT[Q.c]+' 완료 · '+NCAT[nNextCat()]+'로 →':'다음 문제')+'</button>'
+   :tel?'<div class="npad">'+['1','2','3','4','5','6','7','8','9','⌫','0','확인'].map(k=>'<button data-nk="'+k+'"'+(k==='확인'?' class="ok"':'')+'>'+k+'</button>').join('')+'</div>'
+   :'<div class="nopts">'+Q.ch.map((x,i)=>'<button data-no="'+i+'">'+esc(x)+'</button>').join('')+'</div>')+
+  '<div class="row" style="gap:6px"><button class="chip'+(S.nslow?' on':'')+'" id="nsl">천천히</button><button class="chip" id="nrp">다시 듣기</button>'+(!done?'<button class="chip" id="nno">모르겠어요</button>':'')+(Q.c==='time'?'<button class="chip'+(S.nsheet?' on':'')+'" id="nsh">시간 표현 정리</button>':'')+'</div>'+
+  (Q.c==='time'&&S.nsheet?'<div class="ntip"><b>시간 읽는 법 한눈에</b>'+TIMESHEET.map(r=>'<div class="nrow"><span>'+esc(r[0])+'</span><em>'+esc(r[1])+'</em><small>'+esc(r[2])+'</small></div>').join('')+'</div>':'');
  $('nsay').onclick=nSay;$('nrp').onclick=nSay;
  $('nsl').onclick=()=>{S.nslow=!S.nslow;$('nsl').classList.toggle('on',S.nslow);nSay()};
- document.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{S.ncat=b.dataset.nc;nNew();render();setTimeout(nSay,250)});
- const fin=(ok,my)=>{Q.res=ok;Q.my=my;o.n++;if(ok)o.ok++;S.prog.numAll=(S.prog.numAll||0)+(ok?1:0);st.set('prog',S.prog);render();if(!ok)setTimeout(nSay,300)};
- const nf=$('nf');if(nf){const ni=$('ni');ni.focus();nf.onsubmit=e=>{e.preventDefault();const v=ni.value;if(!v.trim())return;fin(nNorm(v,Q.c)===nNorm(Q.ans,Q.c),v.trim())}}
- const nno=$('nno');if(nno)nno.onclick=()=>fin(false,'모름');
- const nnx=$('nnx');if(nnx)nnx.onclick=()=>{nNew();render();setTimeout(nSay,250)};
+ const nsh=$('nsh');if(nsh)nsh.onclick=()=>{S.nsheet=!S.nsheet;render()};
+ document.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{S.ncat=b.dataset.nc;S.nre=null;nNew();render();setTimeout(nSay,250)});
+ const fin=(ok,my)=>{Q.res=ok;Q.my=my;if(ok){const was=o[Q.c]||0;o[Q.c]=was+1;if(was+1===NGOAL)setTimeout(()=>toast(NCAT[Q.c]+' '+NGOAL+'개 완료!'+(nNextCat()?'':' 오늘 숫자 끝!')),200)}else S.nre={c:Q.c,q:Q,wait:2};
+  S.prog.numAll=(S.prog.numAll||0)+(ok?1:0);st.set('prog',S.prog);render();setTimeout(nSay,300)};
+ document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const v=Q.ch[+b.dataset.no];fin(v===Q.show,v)});
+ document.querySelectorAll('[data-nk]').forEach(b=>b.onclick=()=>{const k=b.dataset.nk,tv=S.ntel||'';
+  if(k==='⌫')S.ntel=tv.slice(0,-1);else if(k==='확인'){if(tv.length<10){toast('10자리를 다 찍어 주세요');return}fin(tv===Q.ans,tv);return}else if(tv.length<10)S.ntel=tv+k;
+  const box=document.querySelector('.ntel');if(box)box.outerHTML=(()=>{const t=S.ntel;return '<div class="ntel">'+Array.from({length:10},(_,i)=>(i===5?'<b></b>':'')+'<span>'+(t[i]||'·')+'</span>').join('')+'</div>'})()});
+ const nno=$('nno');if(nno)nno.onclick=()=>fin(false,tel?'':'모름');
+ const nnx=$('nnx');if(nnx)nnx.onclick=()=>{if(cnt(Q.c)>=NGOAL&&S.ncat===Q.c&&nNextCat()){S.ncat=nNextCat();S.nre=null}nNew();render();setTimeout(nSay,250)};
 }
 
 /* ---- 세트 이어하기 · 이전 문제 · 정답 반복 ---- */
@@ -893,6 +936,49 @@ function vQn(){
  const cp=$('qcp');if(cp)cp.onclick=()=>{const t=qnCopyText(),ok=()=>toast('복사했어요 · 클로드 대화창에 붙여넣기 하세요');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>wxFallback(t,ok));else wxFallback(t,ok)};
  $('qim').onclick=()=>{const n=qnImport($('qin').value);if(n){toast(n+'문장 저장했어요 · 내 궁금 문장 세트에 들어갔어요');render()}else toast('형식을 못 읽었어요 · "#번호 | 영어 | 설명" 줄인지 확인해 주세요')};
  const go=$('qgo');if(go)go.onclick=()=>{S.li=lessons().indexOf(S.custom.find(c=>c.id==='qset'));S.view='lesson';render()};
+}
+
+/* ---- 내 일기: 하루 3문장 쓰기 → 클로드 교정 붙여넣기 → 다음 날(1·3·7일 뒤) 한글 보고 말하기 ---- */
+S.dy=st.get('dy',{});
+const dyDate=k=>md(new Date(PSTART.getTime()+k*DAYMS));
+function dySave(){st.set('dy',S.dy)}
+function dySet(){let l=S.custom.find(c=>c.id==='dset');if(!l){l={id:'dset',step:'내 일기',title:'내 일기',items:[]};S.custom.push(l)}
+ const keys=Object.keys(S.dy).map(Number).sort((a,b)=>a-b);l.items=[];keys.forEach(k=>{const d=S.dy[k];d.ix=[];(d.items||[]).forEach(it=>{d.ix.push(l.items.length);l.items.push(it)})});return l}
+function dyDue(k){const o=[];[1,3,7].forEach(g=>{const d=S.dy[k-g];if(d&&d.ix&&d.ix.length)o.push(...d.ix)});return o}
+function dyWrote(k){const d=S.dy[k];return !!(d&&d.items&&d.items.length)}
+function dySpoke(k){const due=dyDue(k);if(!due.length)return null;const s=new Set((S.dy[k]||{}).said||[]);return due.every(i=>s.has(i))}
+function dyHit(ix){if(S.dyRun==null||L().id!=='dset')return;const d=S.dy[S.dyRun]=S.dy[S.dyRun]||{};const s=new Set(d.said||[]);s.add(ix);d.said=[...s];dySave()}
+function dyPill(k){const w=dyWrote(k),sp=dySpoke(k);return (w?'쓰기 ✓':'쓰기 전')+(sp===null?'':sp?' · 말하기 ✓':' · 말하기 전')}
+function dyCopyText(k){const d=S.dy[k];return '영어 일기 교정 부탁해. '+dyDate(k)+' 일기야.\n'+d.w.map((x,i)=>x.trim()?(i+1)+'. '+x.trim():'').filter(Boolean).join('\n')+
+ '\n\n모르는 부분은 한글로 썼어. 자연스러운 영어로 고쳐 주고, 각 줄을 아래 형식으로만 답해줘(설명 없이 이 줄들만):\n번호 | 한글 뜻 | 고친 영어 | 고친 이유 한 줄'}
+function dyImport(k,txt){const d=S.dy[k];if(!d)return 0;const out=[];
+ txt.split(/\n+/).forEach(line=>{line=line.replace(/[`*]/g,'').replace(/^[\s\-•>]+/,'');const m=line.trim().match(/^#?\s*(\d+)\s*[.)]?\s*[|｜]\s*(.+?)\s*[|｜]\s*(.+?)\s*(?:[|｜]\s*(.*))?$/);if(!m)return;
+  const n=+m[1],ko=m[2].trim(),en=m[3].trim(),why=(m[4]||'').trim();if(!/[A-Za-z]/.test(en))return;
+  out.push([ko,en]);const memo=[];const my=d.w[n-1];if(my&&my.trim()&&my.trim()!==en)memo.push('내가 쓴 문장: '+my.trim());if(why)memo.push(why);if(memo.length)S.memo[en]=memo.join(' / ')});
+ if(!out.length)return 0;d.items=out;dySave();dySet();qnSaveCustom();st.set('memo',S.memo);return out.length}
+function dyOpen(){stopPlay();S.view='dy';render();window.scrollTo(0,0)}
+function vDy(){
+ header('내 일기',()=>{S.view='home';render()});
+ const k=Math.max(0,dayIdx()),d=S.dy[k]=S.dy[k]||{w:['','','']},pend=Object.keys(S.dy).map(Number).filter(x=>S.dy[x].sent&&!dyWrote(x)).sort((a,b)=>b-a)[0];
+ const l=dySet(),due=dyDue(k),sp=dySpoke(k),said=new Set(d.said||[]),ta='style="min-height:0;height:64px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit"';
+ const past=Object.keys(S.dy).map(Number).filter(x=>dyWrote(x)).sort((a,b)=>b-a);
+ $('main').innerHTML=
+  '<section class="score" style="display:grid;gap:8px"><b>① 오늘 일기 · '+dyDate(k)+' · 3문장</b><div class="note">오늘 한 일이나 내일 할 말을 영어로 써요. 모르는 부분은 한글로 써도 돼요.</div>'+
+  [0,1,2].map(i=>'<textarea class="dyw" data-i="'+i+'" rows="2" '+ta+' placeholder="'+['예: Today I checked the materials.','예: Two braces was bent, so I 따로 빼뒀어.','예: Tomorrow we will 인양 the bracket.'][i]+'">'+esc(d.w[i]||'')+'</textarea>').join('')+
+  '<button class="btn coral" id="dycp">'+(d.sent?'다시 복사하기':'클로드에게 보낼 내용 복사')+'</button><div class="note">복사해서 클로드 대화창에 붙여넣으면 고쳐 드려요.</div></section>'+
+  '<section class="score" style="display:grid;gap:8px"><b>② 클로드 답 붙여넣기'+(pend!=null&&pend!==k?' · '+dyDate(pend)+' 일기':'')+'</b>'+
+  '<textarea id="dyin" '+ta.replace('64px','90px')+' placeholder="1 | 오늘 자재를 확인했어요 | I checked the materials today. | today는 문장 끝"></textarea><button class="btn" id="dyim">고친 문장 저장</button>'+
+  (dyWrote(k)?'<div class="note">오늘 일기 저장됨 ✓ · 내일 말하기에 나와요</div>':'')+'</section>'+
+  '<section class="score" style="display:grid;gap:8px"><b>③ 오늘 말할 일기 · 1·3·7일 전</b>'+
+  (due.length?due.map(i=>'<div class="nrow" style="grid-template-columns:1fr auto"><span>'+esc(l.items[i][0])+'</span><em>'+(said.has(i)?'A ✓':'')+'</em></div>').join('')+
+   '<button class="btn coral" id="dygo">'+(sp?'한 번 더 말하기':'한글 보고 영어로 말하기 ('+due.length+'문장)')+'</button>':'<div class="note">어제(또는 3일·7일 전) 일기가 저장되면 여기에 나와요.</div>')+'</section>'+
+  (past.length?'<section class="score" style="display:grid;gap:6px"><b>지난 일기</b>'+past.slice(0,10).map(x=>'<div class="nrow" style="grid-template-columns:auto 1fr;gap:0 10px"><em>'+dyDate(x)+'</em><span>'+S.dy[x].items.map(it=>esc(it[1])).join('<br>')+'</span></div>').join('')+
+   '<button class="btn ghost" id="dyall">내 일기 세트 전체 ('+l.items.length+'문장)</button></section>':'');
+ document.querySelectorAll('.dyw').forEach(t=>t.oninput=()=>{d.w[+t.dataset.i]=t.value;dySave()});
+ $('dycp').onclick=()=>{if(!d.w.some(x=>x.trim())){toast('한 문장 이상 써 주세요');return}d.sent=true;dySave();const t=dyCopyText(k),ok=()=>{toast('복사했어요 · 클로드 대화창에 붙여넣기 하세요');render()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>wxFallback(t,ok));else wxFallback(t,ok)};
+ $('dyim').onclick=()=>{const tk=pend!=null?pend:k;const n=dyImport(tk,$('dyin').value);if(n){toast(dyDate(tk)+' 일기 '+n+'문장 저장 · 메모에 고친 이유가 들어갔어요');render()}else toast('형식을 못 읽었어요 · "번호 | 한글 | 영어 | 이유" 줄인지 확인해 주세요')};
+ const go=$('dygo');if(go)go.onclick=()=>{S.li=lessons().indexOf(dySet());S.dyRun=k;start('practice',due)};
+ const all=$('dyall');if(all)all.onclick=()=>{S.dyRun=null;S.li=lessons().indexOf(dySet());S.view='lesson';render()};
 }
 
 /* ---- 듣기함: KGB-H PT 대본 (매일 1회, 진도 포함) ---- */
@@ -1075,7 +1161,7 @@ function vWl(){
  wCommon();
 }
 
-function render(){({home:vHome,lesson:vLesson,study:vStudy,drill:vDrill,result:vResult,edit:vEdit,rp:vRp,ls:vLs,wd:vWd,wl:vWl,rpl:vRpl,num:vNum,resume:vResume,qn:vQn})[S.view]();if(S.view!=='rp'&&S.view!=='wd'&&S.view!=='rpl'&&!(S.view==='ls'&&S.playing)&&(S.view!=='drill'||S.phase==='idle'))window.scrollTo(0,0)}
+function render(){({home:vHome,lesson:vLesson,study:vStudy,drill:vDrill,result:vResult,edit:vEdit,rp:vRp,ls:vLs,wd:vWd,wl:vWl,rpl:vRpl,num:vNum,dy:vDy,resume:vResume,qn:vQn})[S.view]();if(S.view!=='rp'&&S.view!=='wd'&&S.view!=='rpl'&&!(S.view==='ls'&&S.playing)&&(S.view!=='drill'||S.phase==='idle'))window.scrollTo(0,0)}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{if(S.view==='home')render()}}catch(e){}
 if(!SR&&S.input==='voice')S.input='text';
 document.addEventListener('keydown',e=>{if(S.view==='study'){if(e.key==='ArrowRight'||e.key==='ArrowLeft')stopPlay();if(e.key==='ArrowRight')S.i===S.order.length-1?finish():go(1);if(e.key==='ArrowLeft')go(-1)}if(S.view==='drill'&&S.phase==='checked'&&e.key==='ArrowRight'){S.showHint=false;go(1)}});
