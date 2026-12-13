@@ -456,11 +456,11 @@ function vLesson(){
   (isB&&A.size?'<div class="adots">'+l.items.map((_,i)=>'<i class="'+(A.has(i)?'on':'')+'" title="'+(i+1)+'"></i>').join('')+'</div>'+
    (miss.length?'<button class="btn coral" data-miss="'+m[0]+'">아직 A 못 받은 '+miss.length+'문장만 풀기 · '+miss.slice(0,6).map(i=>i+1).join(', ')+(miss.length>6?' …':'')+'번</button>':'<div class="note" style="text-align:center">모든 문장 A 완료!</div>'):'')}).join('')+
  (()=>{const ms=l.items.filter(it=>memoGet(it[1]));if(!ms.length)return '';return '<button class="btn ghost" id="mml">메모 '+ms.length+'개 '+(S.memoList?'접기':'모아 보기')+'</button>'+(S.memoList?'<div class="wlist">'+ms.map(it=>'<div class="wi" style="display:grid;gap:6px"><div><b>'+esc(it[1])+'</b><small>'+esc(it[0])+'</small></div>'+memoBox(it[1])+'</div>').join('')+'</div>':'')})()+
- (S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
+ (l.id==='dset'?'<div class="row"><button class="chip" id="dyed">일기 문장 고치기·지우기</button></div>':S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  document.querySelectorAll('[data-miss]').forEach(b=>b.onclick=()=>{const md=b.dataset.miss,A=new Set(p[md==='test'?'ta':'pa']||[]);let o=l.items.map((_,i)=>i).filter(i=>!A.has(i));start(md,md==='test'?shuffle(o):o)});
  const mml=$('mml');if(mml)mml.onclick=()=>{S.memoList=!S.memoList;render()};
- const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};
+ const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};const dyed=$('dyed');if(dyed)dyed.onclick=()=>{S.dyFrom='lesson';dyOpen();setTimeout(()=>{const p=$('dypast');if(p)p.scrollIntoView()},50)};
  const del=$('del');if(del)del.onclick=()=>{if(del.dataset.c){S.custom=S.custom.filter(c=>c!==l);st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'&&c.id!=='check'));S.view='home';render()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
 }
 /* ---- 반복 듣기: 한글 → 쉼 → 영어 × N (사이사이 쉼) → 다음 문장 ---- */
@@ -952,13 +952,14 @@ function dyPill(k){const w=dyWrote(k),sp=dySpoke(k);return (w?'쓰기 ✓':'쓰�
 function dyCopyText(k){const d=S.dy[k];return '영어 일기 교정 부탁해. '+dyDate(k)+' 일기야.\n'+d.w.map((x,i)=>x.trim()?(i+1)+'. '+x.trim():'').filter(Boolean).join('\n')+
  '\n\n모르는 부분은 한글로 썼어. 자연스러운 영어로 고쳐 주고, 각 줄을 아래 형식으로만 답해줘(설명 없이 이 줄들만):\n번호 | 한글 뜻 | 고친 영어 | 고친 이유 한 줄'}
 function dyImport(k,txt){const d=S.dy[k];if(!d)return 0;const out=[];
+ txt=txt.replace(/[ \t\u00a0]+(?=#?\d{1,2}\s*[.)]?\s*[|｜])/g,'\n');
  txt.split(/\n+/).forEach(line=>{line=line.replace(/[`*]/g,'').replace(/^[\s\-•>]+/,'');const m=line.trim().match(/^#?\s*(\d+)\s*[.)]?\s*[|｜]\s*(.+?)\s*[|｜]\s*(.+?)\s*(?:[|｜]\s*(.*))?$/);if(!m)return;
   const n=+m[1],ko=m[2].trim(),en=m[3].trim(),why=(m[4]||'').trim();if(!/[A-Za-z]/.test(en))return;
   out.push([ko,en]);const memo=[];const my=d.w[n-1];if(my&&my.trim()&&my.trim()!==en)memo.push('내가 쓴 문장: '+my.trim());if(why)memo.push(why);if(memo.length)S.memo[en]=memo.join(' / ')});
  if(!out.length)return 0;d.items=out;dySave();dySet();qnSaveCustom();st.set('memo',S.memo);return out.length}
 function dyOpen(){stopPlay();S.view='dy';render();window.scrollTo(0,0)}
 function vDy(){
- header('내 일기',()=>{S.view='home';render()});
+ header('내 일기',()=>{S.dyEd=null;if(S.dyFrom==='lesson'){S.dyFrom=null;S.li=lessons().indexOf(dySet());S.view='lesson'}else S.view='home';render()});
  const k=Math.max(0,dayIdx()),d=S.dy[k]=S.dy[k]||{w:['','','']},pend=Object.keys(S.dy).map(Number).filter(x=>S.dy[x].sent&&!dyWrote(x)).sort((a,b)=>b-a)[0];
  const l=dySet(),due=dyDue(k),sp=dySpoke(k),said=new Set(d.said||[]),ta='style="min-height:0;height:64px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit"';
  const past=Object.keys(S.dy).map(Number).filter(x=>dyWrote(x)).sort((a,b)=>b-a);
@@ -972,12 +973,18 @@ function vDy(){
   '<section class="score" style="display:grid;gap:8px"><b>③ 오늘 말할 일기 · 1·3·7일 전</b>'+
   (due.length?due.map(i=>'<div class="nrow" style="grid-template-columns:1fr auto"><span>'+esc(l.items[i][0])+'</span><em>'+(said.has(i)?'A ✓':'')+'</em></div>').join('')+
    '<button class="btn coral" id="dygo">'+(sp?'한 번 더 말하기':'한글 보고 영어로 말하기 ('+due.length+'문장)')+'</button>':'<div class="note">어제(또는 3일·7일 전) 일기가 저장되면 여기에 나와요.</div>')+'</section>'+
-  (past.length?'<section class="score" style="display:grid;gap:6px"><b>지난 일기</b>'+past.slice(0,10).map(x=>'<div class="nrow" style="grid-template-columns:auto 1fr;gap:0 10px"><em>'+dyDate(x)+'</em><span>'+S.dy[x].items.map(it=>esc(it[1])).join('<br>')+'</span></div>').join('')+
+  (past.length?'<section class="score" id="dypast" style="display:grid;gap:6px"><b>지난 일기 · 고치기·지우기</b>'+past.slice(0,14).map(x=>'<div style="display:grid;gap:4px;border-top:1px dashed #ead79a;padding-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><em style="font-style:normal;font-weight:700">'+dyDate(x)+'</em><button class="chip" style="min-height:30px;padding:2px 10px;font-size:12px" data-dydd="'+x+'">이 날 전체 지우기</button></div>'+S.dy[x].items.map((it,i)=>S.dyEd===x+':'+i?'<div style="display:grid;gap:4px"><input class="fld" id="dyek" value="'+esc(it[0])+'"><input class="fld" id="dyee" value="'+esc(it[1])+'"><div class="row"><button class="chip on" id="dyes">저장</button><button class="chip" id="dyec">취소</button></div></div>':'<div style="display:flex;gap:6px;align-items:center"><span style="flex:1">'+esc(it[1])+'<br><small style="opacity:.65">'+esc(it[0])+'</small></span><button class="chip" style="min-height:32px;padding:2px 10px;font-size:13px" data-dye="'+x+':'+i+'">고치기</button><button class="chip" style="min-height:32px;padding:2px 10px;font-size:13px" data-dyx="'+x+':'+i+'">✕</button></div>').join('')+'</div>').join('')+
    '<button class="btn ghost" id="dyall">내 일기 세트 전체 ('+l.items.length+'문장)</button></section>':'');
  document.querySelectorAll('.dyw').forEach(t=>t.oninput=()=>{d.w[+t.dataset.i]=t.value;dySave()});
  $('dycp').onclick=()=>{if(!d.w.some(x=>x.trim())){toast('한 문장 이상 써 주세요');return}d.sent=true;dySave();const t=dyCopyText(k),ok=()=>{toast('복사했어요 · 클로드 대화창에 붙여넣기 하세요');render()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>wxFallback(t,ok));else wxFallback(t,ok)};
  $('dyim').onclick=()=>{const tk=pend!=null?pend:k;const n=dyImport(tk,$('dyin').value);if(n){toast(dyDate(tk)+' 일기 '+n+'문장 저장 · 메모에 고친 이유가 들어갔어요');render()}else toast('형식을 못 읽었어요 · "번호 | 한글 | 영어 | 이유" 줄인지 확인해 주세요')};
  const go=$('dygo');if(go)go.onclick=()=>{S.li=lessons().indexOf(dySet());S.dyRun=k;start('practice',due)};
+ const dyCh=()=>{dySave();dySet();qnSaveCustom();render()};
+ document.querySelectorAll('[data-dye]').forEach(b=>b.onclick=()=>{S.dyEd=b.dataset.dye;render();const e=$('dyee');if(e)e.focus()});
+ document.querySelectorAll('[data-dyx]').forEach(b=>b.onclick=()=>{const [x,i]=b.dataset.dyx.split(':').map(Number);S.dy[x].items.splice(i,1);S.dyEd=null;dyCh();toast('지웠어요')});
+ document.querySelectorAll('[data-dydd]').forEach(b=>b.onclick=()=>{const x=+b.dataset.dydd;S.dy[x].items=[];S.dy[x].said=[];S.dy[x].sent=false;S.dyEd=null;dyCh();toast(dyDate(x)+' 일기를 지웠어요 · 다시 붙여넣을 수 있어요')});
+ const dyes=$('dyes');if(dyes)dyes.onclick=()=>{const [x,i]=S.dyEd.split(':').map(Number),ko=$('dyek').value.trim(),en=$('dyee').value.trim();if(!ko||!en){toast('한글과 영어를 다 적어 주세요');return}S.dy[x].items[i]=[ko,en];S.dyEd=null;dyCh();toast('고쳤어요')};
+ const dyec=$('dyec');if(dyec)dyec.onclick=()=>{S.dyEd=null;render()};
  const all=$('dyall');if(all)all.onclick=()=>{S.dyRun=null;S.li=lessons().indexOf(dySet());S.view='lesson';render()};
 }
 
