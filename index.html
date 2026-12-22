@@ -365,7 +365,7 @@ const FILL=new Set(['uh','um','umm','uhm','er','erm','ah','hmm','mm']);
 function fbMsg(lt){if(lt.g!=='A'&&lt.u&&lt.r&&lt.r.hitU&&lt.t&&lt.r.hitT&&lt.r.hitT.size===lt.t.length&&lt.u.some((w,j)=>!lt.r.hitU.has(j)))return '정답 단어는 다 맞았어요. 빨간 단어를 빼고 다시 말해 보세요.';return MSG[lt.g]}
 function saidHTML(lt){if(!lt.u||!lt.u.length||!lt.r||!lt.r.hitU)return esc(lt.said);const x=lt.u.some((w,j)=>!lt.r.hitU.has(j));
  const nr=lt.r.nearU&&lt.r.nearU.size;
- return lt.u.map((w,j)=>lt.r.nearU&&lt.r.nearU.has(j)?'<b class="nr">'+esc(w)+'</b>':lt.r.hitU.has(j)?esc(w):'<b class="xw">'+esc(w)+'</b>').join(' ')+(nr?'<br><small class="nrn">주황 단어는 마이크가 비슷한 소리로 알아들은 거예요 · 맞은 걸로 쳤어요</small>':'')+(x?'<br><small class="xwn">빨간 단어는 정답에 없는 말이에요 · 빼고 다시 말해 보세요</small>':'')}
+ return lt.u.map((w,j)=>lt.r.nearU&&lt.r.nearU.has(j)?'<b class="nr">'+esc(w)+'</b>':lt.r.hitU.has(j)?esc(w):'<b class="xw">'+esc(w)+'</b>').join(' ')+(nr?'<br><small class="nrn">주황 단어는 마이크가 비슷한 소리로 알아들은 거예요 · 맞은 걸로 쳤어요</small>':'')+(lt.r.tips&&lt.r.tips.length?'<br><small class="nrn">💡 '+lt.r.tips.map(esc).join('<br>💡 ')+'</small>':'')+(x?'<br><small class="xwn">빨간 단어는 정답에 없는 말이에요 · 빼고 다시 말해 보세요</small>':'')}
 // 둘 다 자연스러운 어순은 둘 다 정답으로
 const ALT={"I will see you tomorrow at eight.": ["I will see you at eight tomorrow."], "Dinner is at eight tonight in the lobby.": ["Dinner is in the lobby at eight tonight."], "I have to get up at six tomorrow morning.": ["I have to get up tomorrow morning at six."], "Good night. See you tomorrow at the site.": ["Good night. See you at the site tomorrow."], "I will call you tomorrow after work.": ["I will call you after work tomorrow."], "What will you do tomorrow after work?": ["What will you do after work tomorrow?"]};
 function compare(target,said){let b=compare0(target,said);(ALT[target]||[]).forEach(a=>{const c=compare0(a,said);if(c.sim>b.sim)b=c});return b}
@@ -374,11 +374,83 @@ const UNIT={mm:'millimeters',millimeter:'millimeters',millimetre:'millimeters',m
 function unitW(w){return w.map((x,i)=>x==='m'&&i>0&&/^\d/.test(w[i-1])?'meters':UNIT[x]||x)}
 // 마이크가 비슷한 소리로 잘못 알아들은 단어(prop→prompt, naan→non)는 맞은 걸로 쳐요 · 품사만 다른 말(tight/tighten)은 제외
 const STOPW=new Set('the they them then this that these those there their is are was were will would can could have has had and for from with what when where who how not our your you him her his its into onto than too two to also very just some any one'.split(' '));
+/* ---- 소리 짝: 마이크가 헷갈리는 단어 ----
+ HOMO: 소리가 똑같은 단어 묶음 → 그냥 정답(초록)
+ SIMT: 현장 단어가 비슷한 흔한 단어로 잡힐 때 → 정답 + 주황 + 발음 팁  { 정답단어:[[들린 단어들], '팁'] }
+ 내 소리 짝(hm_mypairs): '맞게 말했어요' 버튼으로 대장님이 직접 추가 · 홈 맨 아래에서 지우기 */
+const HOMO=['i eye','to too two 2','for four 4 fore','one won 1','eight ate 8','by buy bye','here hear','there their theyre','right write','wait weight','meet meat','no know','our hour','see sea','son sun','new knew','would wood','break brake','week weak','way weigh','whole hole','hi high','peace piece','pair pear','plane plain','sale sail','tail tale','steal steel','road rode','its it\'s','your you\'re','flour flower','board bored','cell sell','sent cent scent','aloud allowed','fair fare','dear deer','mail male','be bee','not knot','won\'t wont','we\'ll wheel','I\'ll aisle isle','die dye','sight site cite','sore soar','tea tee','toe tow','waist waste','wear where ware','weather whether','which witch','who\'s whose','hall haul','hair hare','heal heel','knight night','made maid','missed mist','passed past','threw through','write rite','morning mourning'];
+const HOMOK={};HOMO.forEach((g,n)=>g.toLowerCase().split(' ').forEach(w=>HOMOK[w]=n));
+const SIMT={
+ bolts:[['boats','board','boards','both','bolds','bowls','balls'],'bolts: L을 살려 "볼-츠" · 혀끝을 윗니 뒤에 붙여요'],
+ bolt:[['boat','both','bought','bowl','ball','bold'],'bolt: L을 살려 "보울트" · 혀끝을 윗니 뒤에'],
+ shoe:[['show','sure','shoo','she','chew'],'shoe: 입술을 둥글게 내밀고 "슈-"'],
+ shoes:[['shows','shoos','choose','chews'],'shoes: 입술을 둥글게 "슈-즈"'],
+ pour:[['poor','pore','power','pro','four'],'pour: "포-r" 길게, 끝에 혀를 살짝 말아요'],
+ seat:[['sit','seed','set','sheet'],'seat: "시-트" 길게 · sit은 짧게'],
+ lift:[['left','lived','lifts'],'lift: 짧은 i "리프트" · left는 "레프트"'],
+ crane:[['train','rain','crayon','grain','crane\'s'],'crane: k를 세게 "크레인"'],
+ waling:[['walling','whaling','wailing','welling','walking'],'waling: "웨일링" 띠장'],
+ strip:[['stripe','trip','strap'],'strip: 짧은 i "스트립"'],
+ anchor:[['anker','anger','ankle','anchors'],'anchor: ch는 k 소리 "앵커"'],
+ anchors:[['angers','ankles','anchor'],'anchors: ch는 k 소리 "앵커즈"'],
+ form:[['farm','from','foam','firm'],'form: "폼-r" 입을 동그랗게 · farm은 "팜"'],
+ work:[['walk','woke','word'],'work: 입을 작게 "워-r크" · walk는 "워-크"'],
+ wall:[['war','well','ball','one'],'wall: 끝에 혀끝을 윗니 뒤에 "월"'],
+ walls:[['wars','wells','balls'],'walls: 혀끝 L "월즈"'],
+ floor:[['flow','flower','flaw','for'],'floor: "플로-r" 끝을 말아요'],
+ load:[['road','lode','loud'],'load: L은 혀끝을 윗니 뒤에 "로우드"'],
+ lock:[['rock','look','luck'],'lock: L은 혀끝 · rock의 R은 혀를 말아요'],
+ light:[['right','write','like'],'light: L은 혀끝 "라이트"'],
+ rope:[['robe','lope','rob'],'rope: 끝 p를 끊듯이 "로우프"'],
+ beam:[['been','bean','beem'],'beam: 끝에 입술을 닫아요 "비-임"'],
+ weld:[['well','wild','world','held'],'weld: 끝 d까지 "웰드"'],
+ crack:[['crab','clack','track'],'crack: R은 혀를 말아요 "크랙"'],
+ slab:[['slap','slob','sleb'],'slab: 끝 b를 살려요 "슬랩"'],
+ hook:[['hug','hood','who\'d','hawk'],'hook: 짧게 "훅"'],
+ hose:[['house','hoes','whose'],'hose: "호우즈" · house는 "하우스"'],
+ jack:[['check','chuck','jacked'],'jack: j는 "줴" 소리 "잭"'],
+ deck:[['tech','dec','dock'],'deck: d를 살려 "덱"'],
+ stopper:[['stoppa','stopped','stops'],'stopper: 끝 er "스타퍼r"'],
+ cylinder:[['calendar','cylinders'],'cylinder: "실린더r"'],
+ setback:[['set'],'setback: 한 단어로 "셋백"'],
+ sling:[['sing','slang','swing'],'sling: L을 살려 "슬링"'],
+ rebar:[['rebel','reba'],'rebar: "리-바r"'],
+ safety:[['safely','safe'],'safety: 끝 "-티" "세이프티"'],
+ level:[['label','lever','levels'],'level: 끝 L "레블"'],
+ pipe:[['pie','type','pipes'],'pipe: 끝 p를 끊듯이 "파이프"'],
+ nail:[['mail','nell','male'],'nail: n으로 시작 "네일"'],
+ stool:[['school','stole','tool'],'stool: "스툴" 끝 L'],
+ kilos:[['killers','keyless','kilo'],'kilos: "킬로우즈"']
+};
+const SIMK={};Object.entries(SIMT).forEach(([k,v])=>v[0].forEach(w=>(SIMK[k+'|'+w]=v[1])));
+let MYP=null;const myPairs=()=>MYP||(MYP=st.get('mypairs',[]));
+function addMyPairs(P){const a=myPairs().slice();P.forEach(p=>{if(!a.some(q=>q[0]===p[0]&&q[1]===p[1]))a.push(p)});st.set('mypairs',a);MYP=null}
+function eqW(a,b){if(a===b)return true;const x=HOMOK[a];if(x!=null&&x===HOMOK[b])return true;return myPairs().some(p=>p[0]===a&&p[1]===b)}
+const simTip=(a,b)=>SIMK[a+'|'+b]||null;
+// '맞게 말했어요' 후보: 틀린 단어 1~2개가 같은 자리에서 다른 단어로 들렸을 때만 (전치사·관사·숫자·어형 차이는 제외 → 진짜 실수일 수 있어요)
+const FUNCW=new Set('a an the in on at of to for from with by into onto about over under is are was were am be been do does did not and or but'.split(' '));
+function sndPairs(lt){if(!lt||lt.g==='A'||!lt.t||!lt.u||!lt.r||!lt.r.hitT||!lt.r.hitU)return null;const t=lt.t,u=lt.u,r=lt.r,n=(a,b)=>a-b;
+ const miss=t.map((w,i)=>i).filter(i=>!r.hitT.has(i)),ext=u.map((w,j)=>j).filter(j=>!r.hitU.has(j));
+ if(!miss.length||miss.length>2||ext.length!==miss.length)return null;
+ const pt=[...r.hitT].sort(n),pu=[...r.hitU].sort(n),used=new Set(),P=[];
+ for(const i of miss){let p=-1;while(p+1<pt.length&&pt[p+1]<i)p++;const lo=p>=0?pu[p]:-1,hi=p+1<pu.length?pu[p+1]:u.length;let j=-1;
+  for(let x=lo+1;x<hi;x++)if(!r.hitU.has(x)&&!used.has(x)){j=x;break}
+  if(j<0)return null;const a=t[i],b=u[j];
+  if(/\d/.test(a+b)||FUNCW.has(a)||FUNCW.has(b)||(STOPW.has(a)&&STOPW.has(b))||a.startsWith(b)||b.startsWith(a)||t.includes(b))return null;
+  used.add(j);P.push([a,b])}
+ return P}
+function sndBtn(lt,tries){const P=tries>=2&&sndPairs(lt);if(!P)return '';
+ return '<button class="btn ghost" id="sndok" style="display:grid;gap:2px">맞게 말했어요 · 마이크가 잘못 들었어요<small style="font-weight:500;opacity:.75">'+P.map(p=>'“'+esc(p[1])+'” → '+esc(p[0])).join(' · ')+' 짝을 저장하고 다음부터 맞게 쳐요</small></button>'}
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 function nearW(a,b){if(a===b||a.length<3||b.length<3||/\d/.test(a+b)||STOPW.has(a)||STOPW.has(b)||a[0]!==b[0]||a.startsWith(b)||b.startsWith(a))return false;return lev(a,b)<=Math.ceil(Math.max(a.length,b.length)/3)}
-function addNear(t,u,r){const pt=[...r.hitT].sort((a,b)=>a-b),pu=[...r.hitU].sort((a,b)=>a-b);r.nearT=new Set();r.nearU=new Set();
- for(let i=0;i<t.length&&r.nearT.size<2;i++){if(r.hitT.has(i))continue;let p=-1;while(p+1<pt.length&&pt[p+1]<i)p++;const lo=p>=0?pu[p]:-1,hi=p+1<pu.length?pu[p+1]:u.length;
-  for(let j=lo+1;j<hi;j++){if(r.hitU.has(j)||r.nearU.has(j))continue;if(nearW(t[i],u[j])){r.nearT.add(i);r.nearU.add(j);break}}}
+function addNear(t,u,r){const n=(a,b)=>a-b;r.nearT=new Set();r.nearU=new Set();r.tips=[];
+ const gap=i=>{const pt=[...r.hitT,...r.nearT].sort(n),pu=[...r.hitU,...r.nearU].sort(n);let p=-1;while(p+1<pt.length&&pt[p+1]<i)p++;return[p>=0?pu[p]:-1,p+1<pu.length?pu[p+1]:u.length]};
+ for(let i=0;i<t.length;i++){if(r.hitT.has(i))continue;const [lo,hi]=gap(i);
+  for(let j=lo+1;j<hi;j++){if(r.hitU.has(j))continue;if(eqW(t[i],u[j])){r.hitT.add(i);r.hitU.add(j);r.len++;break}}}
+ let nw=0;
+ for(let i=0;i<t.length;i++){if(r.hitT.has(i))continue;const [lo,hi]=gap(i);
+  for(let j=lo+1;j<hi;j++){if(r.hitU.has(j)||r.nearU.has(j))continue;const tp=simTip(t[i],u[j]);
+   if(tp||(nw<2&&nearW(t[i],u[j]))){r.nearT.add(i);r.nearU.add(j);if(tp){if(!r.tips.includes(tp))r.tips.push(tp)}else nw++;break}}}
  // 숫자 바로 뒤 단위(millimeters 등)만 안 들린 경우도 맞은 걸로(마이크가 단위를 자주 빼먹어요)
  const UV=new Set(Object.values(UNIT).concat(['meters']));let extra=0;
  for(let i=1;i<t.length;i++)if(!r.hitT.has(i)&&!r.nearT.has(i)&&UV.has(t[i])&&r.hitT.has(i-1)&&/^\d/.test(t[i-1])){r.nearT.add(i);extra++}
@@ -520,9 +592,11 @@ function vHome(){
  (enVoices().length?enVoices().map(v=>'<option value="'+esc(v.name)+'"'+((bestVoice()||{}).name===v.name?' selected':'')+'>'+esc(v.name.replace(/^Microsoft /,'').replace(/ - English.*$/,''))+' ('+esc(v.lang)+')</option>').join(''):'<option>음성 불러오는 중…</option>')+
  '</select></div>'+
  '<section class="les" style="display:grid;gap:10px;cursor:default"><div class="t"><b>점검 시험</b><span>공부한 세트에서 무작위 20문장 · 일주일에 한두 번 · 실력이 남아 있는지 확인</span></div>'+chkChart(S.prog.checks||[])+'<button class="btn coral" id="chk">점검 시험 보기</button></section>'+
+ (myPairs().length?'<section class="les" style="display:grid;gap:10px;cursor:default"><div class="t"><b>내 소리 짝 '+myPairs().length+'개</b><span>마이크가 잘못 듣는 단어 짝 · 잘못 넣은 건 눌러서 지워요</span></div><div class="row">'+myPairs().map((p,i)=>'<button class="chip" data-mpd="'+i+'">“'+esc(p[1])+'” → '+esc(p[0])+' ✕</button>').join('')+'</div></section>':'')+
  '<section class="les" style="display:grid;gap:10px;cursor:default"><div class="t"><b>기록 백업</b><span>진도·단어 기록을 파일로 저장해요 · 휴대폰을 바꾸거나 기록이 지워져도 되살릴 수 있어요</span></div>'+
  '<div class="row" style="flex-wrap:nowrap"><button class="btn" id="bkd">백업 파일 내려받기</button><button class="btn ghost" id="bkc">복사하기</button></div>'+
  '<label class="btn ghost" style="display:grid;place-items:center">백업 불러오기<input type="file" id="bkf" accept=".json,application/json" style="display:none"></label></section>';
+ document.querySelectorAll('[data-mpd]').forEach(b=>b.onclick=()=>{const a=myPairs().slice(),p=a.splice(+b.dataset.mpd,1)[0];st.set('mypairs',a);MYP=null;toast('“'+p[1]+'” → '+p[0]+' 지웠어요');render()});
  $('chk').onclick=chkStart;bindGo();$('bkd').onclick=bkDown;$('bkc').onclick=bkCopy;$('bkf').onchange=e=>{const f=e.target.files[0];if(f)bkLoad(f)};
  document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{S.li=+b.dataset.l;S.view='lesson';render()});
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.rate=+b.dataset.r;st.set('rate',S.rate);speak('Nice to meet you.');render()});
@@ -613,6 +687,7 @@ function vDrill(){
    (S.phase==='listen'?'<div class="mine" id="live" style="text-align:center;min-height:1.5em"></div>':'')+'<div class="note" style="text-align:center">'+(S.phase==='listen'?'듣고 있어요… 영어로 말해 주세요':S.input==='voice'&&micOK?'마이크를 누르고 영어로 말해 보세요':'영어 문장을 입력하고 확인을 누르세요')+'</div>'+
    (S.input==='text'||!micOK?'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>':''))+
 (done?memoBox(it[1]):'')+
+ (done?sndBtn(S.last,(S.tries||{})[S.order[S.i]]||0):'')+
  (done&&S.last&&S.last.g!=='A'&&(S.tries||{})[S.order[S.i]]>=5?'<button class="btn coral" id="drpass">'+S.tries[S.order[S.i]]+'번 시도했어요 · A로 통과 →</button>':(done&&S.last&&S.last.g!=='A'&&(S.tries||{})[S.order[S.i]]?'<div class="note" style="text-align:center">이 문장 '+S.tries[S.order[S.i]]+'/5번째 · 5번 틀리면 A로 통과 버튼이 생겨요</div>':''))+
  '<div class="row1">'+
  (done?'<button class="chip" id="mmb">메모</button><button class="chip'+(S.playing&&S.pmode==='drep'?' on':'')+'" id="drr">'+(S.playing&&S.pmode==='drep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='drep2'?' on':'')+'" id="drs">'+(S.playing&&S.pmode==='drep2'?'멈추기':'천천히')+'</button>'
@@ -636,6 +711,7 @@ function vDrill(){
  $('rt').onclick=()=>{stopPlay();S.phase='idle';S.last=null;S.res[S.i]=null;rsSave();render();autoMic()};
  $('nx').onclick=()=>{S.showHint=false;go(1)};
  memoBind(it[1]);
+ {const sk=$('sndok');if(sk)sk.onclick=()=>{const P=sndPairs(S.last);if(!P)return;addMyPairs(P);toast('소리 짝 저장! 다시 채점해요');grade([S.last.said])}}
  const dps=$('drpass');if(dps)dps.onclick=()=>{stopPlay();const ix=S.order[S.i];delete S.tries[ix];S.last={...S.last,g:'A'};S.res[S.i]={idx:ix,g:'A',said:S.last.said,pass:true};onGraded(ix,'A',true);recordReview(it,'A');S.lastBy[ix]=S.last;rsSave();toast('A로 통과! 어려운 문장은 책갈피로 표시해 두세요');S.showHint=false;go(1)};
  const de=$('drend');if(de)de.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}finish()};
  const pv=$('drp');if(pv)pv.onclick=()=>{stopPlay();try{rec&&rec.abort()}catch(e){}const idx=S.hist.pop();const j=S.order.indexOf(idx);if(j>=0)drShow(j)};
@@ -790,7 +866,7 @@ function vRp(){
  else if(!me){cur='<div class="bub you now"><small>'+esc(sc.w)+' 말하는 중…</small><div>'+esc(ln[1])+'</div><small>'+esc(ln[2])+'</small></div>'}
  else{let mine2='';if(done&&lt&&lt.said)mine2='<div class="mine">내 답: '+saidHTML(lt)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.nearT&&lt.r.nearT.has(i)?'<u class="nr">'+esc(w)+'</u>':lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>';
   cur='<div class="card" style="min-height:0;padding:20px 16px"><span class="pill">내 차례</span><div class="ko">'+esc(ln[2])+'</div><div class="en">'+(done?esc(ln[1]):blanks(ln[1]))+'</div>'+mine2+'</div>'+
-  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div>'+(lt.g!=='A'&&(R.tries||{})[R.i]>=5?'<button class="btn coral" id="rppass">'+R.tries[R.i]+'번 시도했어요 · A로 통과 →</button>':lt.g!=='A'&&(R.tries||{})[R.i]?'<div class="note" style="text-align:center">이 문장 '+R.tries[R.i]+'/5번째 · 5번 틀리면 A로 통과 버튼이 생겨요</div>':'')+'<div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
+  (done?'<div class="fb"><span class="g g'+lt.g+'">'+lt.g+'</span>'+fbMsg(lt)+'</div>'+sndBtn(lt,(R.tries||{})[R.i]||0)+(lt.g!=='A'&&(R.tries||{})[R.i]>=5?'<button class="btn coral" id="rppass">'+R.tries[R.i]+'번 시도했어요 · A로 통과 →</button>':lt.g!=='A'&&(R.tries||{})[R.i]?'<div class="note" style="text-align:center">이 문장 '+R.tries[R.i]+'/5번째 · 5번 틀리면 A로 통과 버튼이 생겨요</div>':'')+'<div class="row1"><button class="chip'+(S.playing&&S.pmode==='rprep'?' on':'')+'" id="rpr">'+(S.playing&&S.pmode==='rprep'?'멈추기':'반복 듣기')+'</button><button class="chip'+(S.playing&&S.pmode==='rprep2'?' on':'')+'" id="rps">'+(S.playing&&S.pmode==='rprep2'?'멈추기':'천천히 반복')+'</button></div><div class="row" style="flex-wrap:nowrap"><button class="btn ghost" id="rr">다시 말하기</button><button class="btn" id="rn">다음</button></div>'
    :(S.input==='voice'&&micOK?'<div style="display:grid;place-items:center;gap:6px">'+(S.phase==='listen'?'<div class="mine" id="live" style="min-height:1.5em"></div>':'')+'<button class="mic'+(S.phase==='listen'?' on':'')+'" id="mc" aria-label="말하기">'+IC.mic+'</button></div>'
      :'<form class="typ" id="tf"><input id="ti" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="영어로 입력"><button>확인</button></form>')+
    '<div class="row"><button class="chip" id="rg">모르겠어요</button>'+(SR||DICT?'<button class="chip" id="sw">'+(S.input==='voice'&&micOK?'입력으로 하기':'말하기로 하기')+'</button>':'')+'</div>')}
@@ -803,6 +879,7 @@ function vRp(){
  const rg=$('rg');if(rg)rg.onclick=()=>{S.last={g:'D',said:'',t:norm(ln[1]),u:[],r:{hitT:new Set(),hitU:new Set()}};S.phase='checked';R.res[R.i]='D';speak(ln[1]);render()};
  const rr=$('rr');if(rr)rr.onclick=()=>{stopPlay();S.phase='idle';S.last=null;render();autoMic()};
  const rn=$('rn');if(rn)rn.onclick=()=>{stopPlay();nx()};
+ {const sk=$('sndok');if(sk)sk.onclick=()=>{const P=sndPairs(S.last);if(!P)return;addMyPairs(P);toast('소리 짝 저장! 다시 채점해요');rpGrade([S.last.said])}}
  const rpp=$('rppass');if(rpp)rpp.onclick=()=>{stopPlay();delete R.tries[R.i];R.res[R.i]='A';if(R.mine==='B'){const pk='rp'+R.k,pp=S.prog[pk]=S.prog[pk]||{},aa=new Set(pp.ra||[]);aa.add(R.i);pp.ra=[...aa];saveProg()}toast('A로 통과!');nx()};
  const rpr=$('rpr');if(rpr)rpr.onclick=()=>{if(S.playing&&S.pmode==='rprep'){stopPlay();render()}else rpRep(ln[1],false)};
  const rps=$('rps');if(rps)rps.onclick=()=>{if(S.playing&&S.pmode==='rprep2'){stopPlay();render()}else rpRep(ln[1],true)};
