@@ -28,7 +28,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .ntip{background:#fff8dc;border:1px solid #f0d98a;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.5;display:grid;gap:4px}.ntip b{color:#8a6400;font-size:13px}
 .nrow{display:grid;grid-template-columns:1fr auto;gap:0 8px;border-top:1px dashed #ead79a;padding-top:4px}.nrow em{font-style:normal;font-weight:700}.nrow small{grid-column:1/3;opacity:.7}
 .nr{color:#e08a00!important;text-decoration:underline wavy #e08a00}.nrn{color:#b26b00}
-.twl{display:grid;gap:8px}.twi{display:flex;gap:10px;align-items:center;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card,#fff);font:inherit;color:inherit}.twi div{display:grid;gap:2px}.twi small{opacity:.7;font-size:12px}.twi.ok{border-color:var(--A);opacity:.9}.twi em{font-style:normal;font-weight:800;min-width:22px;height:22px;border-radius:11px;background:var(--A);color:#fff;display:grid;place-items:center;font-size:12px}.twi.no{border-color:#e5484d;background:#fde8e8}.twz{display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line)}.twz small{display:block;opacity:.75;font-size:12px;margin-top:2px}
 </style>
 </head>
 <body>
@@ -165,6 +164,7 @@ textarea{width:100%;min-height:240px;border-radius:14px;border:1.5px solid var(-
 .opt{display:grid;gap:8px}
 .wlist{display:grid;gap:8px}.wi{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
 .wi div{flex:1;display:grid}.wi b{font-size:16px}.wi small{font-size:13px;color:var(--mute)}
+.wst{flex:none;width:40px;min-height:40px;font-size:24px;line-height:1;color:var(--mute)}.wst.on{color:#f2a20c}.wi small.hid{color:transparent;background:var(--soft);border-radius:6px}
 .mini2{width:40px;height:40px;min-height:40px;border-radius:50%;background:var(--soft);color:var(--teal2);display:grid;place-items:center;flex:none}.mini2 svg{width:18px;height:18px}
 </style>
 <div class="toast" id="toast"></div>
@@ -517,19 +517,18 @@ function finish(){
  if(id==='check'&&S.order.length===L().items.length){const r=S.res.filter(Boolean);delete p.test;delete p.practice;S.prog.checks=(S.prog.checks||[]).concat([{t:Date.now(),sc:avg(r),a:r.filter(x=>x.g==='A').length,n:r.length}]).slice(-30)}
  S.prog[id]=p;saveProg();
  if(id==='pset'){S.pfs=null;S.pa2=null;S.view='pos';toast('말하기 끝! 다음 가족으로 가요');render();return}
- if(id==='tset'){S.twr=null;S.view='tw';toast('구간 문장 말하기 끝!');render();return}
  S.view=S.mode==='study'?'lesson':'result';render();
 }
 const avg=r=>{const v=r.filter(Boolean);return v.length?Math.round(v.reduce((s,x)=>s+PTS[x.g],0)/v.length*10)/10:0};
 
-const NCAT={tw:'Tower-3',dim:'치수',wt:'무게',time:'시간',date:'날짜',site:'현장',tel:'전화번호'},NKEYS=Object.keys(NCAT),NGOAL=10,NSTART=7,TWDAY=15; // TWDAY(12/21)부터 Tower-3 10개 · 무게·날짜 5개 · 품사 끝 카드 20개
-/* ---- 35일 진도 계획: 12/6(1일차) ~ 1/3(D-1), 1/4 출발 후 1/9(35일차)까지 ---- */
-const DEPART=new Date(2027,0,4),PSTART=new Date(2026,11,6),PDAYS=35,DAYMS=864e5;
+const NCAT={tw:'Tower-3',dim:'치수',wt:'무게',time:'시간',date:'날짜',site:'현장',tel:'전화번호'},NKEYS=Object.keys(NCAT),NGOAL=10,NSTART=7,TWDAY=15; // TWDAY(12/21)부터 Tower-3 10개 · 나머지 5개씩 · 품사 끝 카드 20개
+/* ---- 43일 진도 계획: 12/6(1일차) ~ 1/3(D-1), 1/4 출발 후 1/17(43일차)까지 ---- */
+const DEPART=new Date(2027,0,4),PSTART=new Date(2026,11,6),PDAYS=43,DAYMS=864e5;
 const PLAN=[[0, 1], [2, 3], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13], [14], [15, 16], [17, 18], [19], [20, 21], [22, 23], [24], [25, 26], [27, 28], [29, 30], [31, 32], [33, 34], [35, 36], [37], [38, 39], [40, 41], [42, 43], [44], [45, 46], [47, 48], [49], [50, 51]]; // 날짜별 세트 고정(문장 추가해도 일정 안 바뀜)
-// 12/22(16일차)부터는 하루 1세트 + Tower-3 브리핑 문장 · 밀린 세트는 출국 뒤(1/4~1/9)로
-PLAN.splice(16,PLAN.length-16,[29],[30],[31],[32],[33],[34],[35],[36],[37],[38],[39],[40],[41],[42],[43,44],[45,46],[47,48],[49,50],[51]);
+// 12/22부터 하루 1세트: 12/22 = 인도 30 · 12/23~1/3 = 현장 01~12(+ Tower-3 문장) · 1/4~1/17 = 생활 01~14 (세트 내용은 REGROUP에서 만들어요)
+PLAN.splice(16,PLAN.length-16,...Array.from({length:PDAYS-16},(_,i)=>[29+i]));
 // 롤플레이: 15일차까지 하루 1개 · 12/22부터 Tower-3 '왜?' 대화(30~35번)를 하루씩 끼우고 원래 대화는 뒤로 밀어요
-const RPPLAN=Array.from({length:16},(_,k)=>[k]).concat([[16],[30],[17],[31],[18],[32],[19],[33],[20],[34],[21],[35],[22],[23],[24],[25],[26],[27],[28,29]]);
+const RPPLAN=Array.from({length:16},(_,k)=>[k]).concat([[16],[30],[17],[31],[18],[32],[19],[33],[20],[34],[21],[35],[22],[23],[24],[25],[26],[27],[28],[29]]);while(RPPLAN.length<PDAYS)RPPLAN.push([]); // 대화는 1/10(36일차)에 끝
 const today0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
 const dayIdx=()=>Math.round((today0()-PSTART)/DAYMS);
 const dLeft=()=>Math.round((DEPART-today0())/DAYMS);
@@ -624,11 +623,11 @@ function vLesson(){
   (isB&&A.size?'<div class="adots">'+l.items.map((_,i)=>'<i class="'+(A.has(i)?'on':'')+'" title="'+(i+1)+'"></i>').join('')+'</div>'+
    (miss.length?'<button class="btn coral" data-miss="'+m[0]+'">아직 A 못 받은 '+miss.length+'문장만 풀기 · '+miss.slice(0,6).map(i=>i+1).join(', ')+(miss.length>6?' …':'')+'번</button>':'<div class="note" style="text-align:center">모든 문장 A 완료!</div>'):'')}).join('')+
  (()=>{const ms=l.items.filter(it=>memoGet(it[1]));if(!ms.length)return '';return '<button class="btn ghost" id="mml">메모 '+ms.length+'개 '+(S.memoList?'접기':'모아 보기')+'</button>'+(S.memoList?'<div class="wlist">'+ms.map(it=>'<div class="wi" style="display:grid;gap:6px"><div><b>'+esc(it[1])+'</b><small>'+esc(it[0])+'</small></div>'+memoBox(it[1])+'</div>').join('')+'</div>':'')})()+
- (l.id==='pset'||l.id==='tset'?'<div class="row"><button class="chip" id="posbk">'+(l.id==='tset'?'순서 화면으로':'품사 화면으로')+'</button></div>':l.id==='dset'?'<div class="row"><button class="chip" id="dyed">일기 문장 고치기·지우기</button></div>':S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
+ (l.id==='pset'?'<div class="row"><button class="chip" id="posbk">품사 화면으로</button></div>':l.id==='dset'?'<div class="row"><button class="chip" id="dyed">일기 문장 고치기·지우기</button></div>':S.custom.includes(l)&&l.id!=='marks'?'<div class="row"><button class="chip" id="ed">세트 수정</button><button class="chip" id="del">세트 삭제</button></div>':'');
  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
  document.querySelectorAll('[data-miss]').forEach(b=>b.onclick=()=>{const md=b.dataset.miss,A=new Set(p[md==='test'?'ta':'pa']||[]);let o=l.items.map((_,i)=>i).filter(i=>!A.has(i));start(md,md==='test'?shuffle(o):o)});
  const mml=$('mml');if(mml)mml.onclick=()=>{S.memoList=!S.memoList;render()};
- const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};const posbk=$('posbk');if(posbk)posbk.onclick=()=>{if(l.id==='tset'){twOpen();return}S.ptab=2;pOpen()};const dyed=$('dyed');if(dyed)dyed.onclick=()=>{S.dyFrom='lesson';dyOpen();setTimeout(()=>{const p=$('dypast');if(p)p.scrollIntoView()},50)};
+ const ed=$('ed');if(ed)ed.onclick=()=>{S.view='edit';S.edit=l;render()};const posbk=$('posbk');if(posbk)posbk.onclick=()=>{S.ptab=2;pOpen()};const dyed=$('dyed');if(dyed)dyed.onclick=()=>{S.dyFrom='lesson';dyOpen();setTimeout(()=>{const p=$('dypast');if(p)p.scrollIntoView()},50)};
  const del=$('del');if(del)del.onclick=()=>{if(del.dataset.c){S.custom=S.custom.filter(c=>c!==l);st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'&&c.id!=='check'));S.view='home';render()}else{del.dataset.c=1;del.textContent='한 번 더 누르면 삭제'}};
 }
 /* ---- 반복 듣기: 한글 → 쉼 → 영어 × N (사이사이 쉼) → 다음 문장 ---- */
@@ -674,7 +673,7 @@ const sp=$('sp');if(sp)sp.onclick=()=>{S.rate=S.rate===1.5?1:1.5;st.set('rate',S
 }
 function vDrill(){
  const it=cur(),n=S.order.length,done=S.phase==='checked',lt=S.last;
- header(L().id==='check'?'점검 시험':S.mode==='test'?'랜덤 테스트':'순서대로 말하기',()=>{try{rec&&rec.abort()}catch(e){}S.view=L().id==='check'?'home':L().id==='pset'?'pos':L().id==='tset'?'tw':'lesson';if(L().id==='pset'){S.pfs=null;S.pa2=null}render()},[S.i+1,n]);
+ header(L().id==='check'?'점검 시험':S.mode==='test'?'랜덤 테스트':'순서대로 말하기',()=>{try{rec&&rec.abort()}catch(e){}S.view=L().id==='check'?'home':L().id==='pset'?'pos':'lesson';if(L().id==='pset'){S.pfs=null;S.pa2=null}render()},[S.i+1,n]);
  let mine='';
  if(done&&lt&&lt.said){mine='<div class="mine">내 답: '+saidHTML(lt)+'</div><div class="mine">정답 단어: '+lt.t.map((w,i)=>lt.r.nearT&&lt.r.nearT.has(i)?'<u class="nr">'+esc(w)+'</u>':lt.r.hitT.has(i)?'<u>'+esc(w)+'</u>':'<s>'+esc(w)+'</s>').join(' ')+'</div>'}
  const inputUI=S.input==='voice'&&micOK
@@ -1005,8 +1004,8 @@ const NGEN={
   return{say,show:d.slice(0,5)+' '+d.slice(5),ans:d,ko:'전화번호',tip:'인도 휴대폰은 10자리 · 5자리씩 끊어 읽어요'+(/double/.test(say)?' · double five = 55':'')+(/\boh\b/.test(say)?' · oh = 0':'')}}
 };
 function nDay(k){const D=S.prog.numDay=S.prog.numDay||{};return D[k]=D[k]||{}}
-// 주제별 하루 목표: 12/21부터 Tower-3 10 · 무게·날짜 5 · 나머지 10 (지난 날 기록은 그대로)
-function nG(c,k){if(c==='tw')return k>=TWDAY?10:0;return k>=TWDAY&&(c==='wt'||c==='date')?5:NGOAL}
+// 주제별 하루 목표: 12/21부터 Tower-3 10 · 나머지 모두 5 (지난 날 기록은 그대로)
+function nG(c,k){if(c==='tw')return k>=TWDAY?10:0;return k>=TWDAY?5:NGOAL}
 const nKeys=k=>NKEYS.filter(c=>nG(c,k)>0),nTot=k=>nKeys(k).reduce((x,c)=>x+nG(c,k),0);
 function nDoneDay(k){if(k<NSTART)return true;const o=(S.prog.numDay||{})[k]||{};return nKeys(k).every(c=>(o[c]||0)>=nG(c,k))}
 function nSum(k){const o=(S.prog.numDay||{})[k]||{};return nKeys(k).reduce((x,c)=>x+Math.min(nG(c,k),o[c]||0),0)}
@@ -2609,7 +2608,7 @@ const MEMO0={
 
 /* ==== 문장 추가하는 곳 (ADD) ====================================
  여기에 적으면 앱이 켜질 때 그 세트 맨 뒤에 붙어요.
-  · 세트는 '인도 15'처럼 세트 번호(step)로 적어요.
+  · 세트는 '인도 15' · '현장 03' · '생활 02'처럼 세트 번호(step)로 적어요.
   · 한 줄 = ['한글', 'English', '메모(없으면 빼도 돼요)']
   · 날짜별 세트 배정(PLAN)은 고정이라 문장을 넣어도 일정이 밀리지 않아요.
   · 이미 있는 영어 문장은 건너뛰어요(중복 방지). 진도 기록도 그대로예요.
@@ -2624,9 +2623,9 @@ const ADD_SETS=[
 ];
 /* ==== Tower-3 (DLF DAHLIAS) 현장 브리핑 학습 데이터 ===========================
  TW3: 날짜별 브리핑 문장 → 그날 문장 세트 맨 뒤에 붙고, 듣기함 'Tower-3 브리핑'도 이걸로 만들어요.
-   day = 몇 일차(16 = 12/22) · step = 붙일 세트 · rows = ['한글','English','메모']
- TWZ: 구간별 순서 맞추기 · steps = 순서대로 [영어, 한글] · say = 마지막에 말할 구간 문장
- TWD: 날짜별 순서 맞추기 구간 · TWNUM: 숫자 듣기 'Tower-3' 문제 · TWRP: '왜?' 질문 롤플레이 · TWGLOSS: 단어방 맨 앞에 넣을 단어
+   day = 몇 일차(16 = 12/22) · step = 재편성 전 옛 세트 번호(그대로 두세요 · 12/23부터는 같은 날 현장 세트에 붙어요) · rows = ['한글','English','메모']
+ TWZ: 구간별 한 줄 정리(듣기함에서 사용) · say = [한글, 영어]
+ TWNUM: 숫자 듣기 'Tower-3' 문제 · TWRP: '왜?' 질문 롤플레이 · TWGLOSS: 단어방 맨 앞에 넣을 단어
 ============================================================================ */
 const TW3=[
 {day:16,step:'인도 30',h:'기본 사이클 · 항상 지킬 것',rows:[
@@ -2701,29 +2700,17 @@ const TW3=[
 ['다들 이해됐나요?','Is everything clear?','clear = 분명한 · 회의 끝에 자주 써요']]}
 ];
 const TWZ=[
-{z:'기본 사이클',steps:[['Pour the wall','벽체 타설 · 스톱 앵커 매립'],['Strip the A/F','알폼 해체'],['Install the cylinder','실린더 설치'],['Lift and seat on the stopper','인양 · 스토퍼 거치'],['Install L0 shoe, remove L−2 shoe','L0 슈 설치 · L−2 슈 해체']],
- say:['모든 층은 타설, 해체, 인양, 슈 이동 네 단계예요.','Every floor has four steps: pour, strip, lift, and move the shoes.']},
-{z:'(1) B1 · 최초 설치',steps:[['Pour the B1 wall 4000 · anchor −430','B1 벽체 4000 타설 · 앵커 −430'],['Strip the A/F','알폼 해체'],['Install the platform by crane on No.7','크레인으로 발판 설치 · 7번'],['Set the inner A/F','내부 알폼 세팅'],['Install the hanging upper by crane','상부 행잉 크레인 설치']],
- say:['B1은 4000을 치고, 크레인으로 7번에 설치해요.','On B1, we pour four thousand, and the crane installs it on number seven.']},
-{z:'(2) B1 → LG · 템프 등장',steps:[['Seat on No.7','7번 거치'],['L0 shoe in, L−2 shoe out','L0 슈 설치 · L−2 슈 해체'],['Pour B1 1050','B1 1050 타설'],['Install cylinder · temp stopper at 10.5','실린더 · 템프 10.5번 부착'],['Seat on Temp 10.5','템프 10.5 거치']],
- say:['LG가 7225라서 두 번 올라가고, 템프 10.5를 써요.','LG is seventy-two twenty-five high, so we lift twice and use temp ten point five.']},
-{z:'(3) LG · 8번',steps:[['Pour LG 4000 · anchors −430 / −1100','LG 4000 타설 · 앵커 2개'],['Strip A/F · install cylinder (step stool)','알폼 해체 · 실린더 설치(우마)'],['Seat on No.8','8번 거치'],['L0 shoe in, L−2 shoe in and out','L0 슈 설치 · L−2 슈 설치 후 해체'],['Strip A/F · install cylinder again','알폼 해체 · 실린더 설치 반복']],
- say:['LG에서는 7번이 아니라 8번에 거치해요.','On LG, we seat it on number eight, not number seven.']},
-{z:'(4) LG → UG · 셋백 시작',steps:[['Seat on Temp 10.5','템프 10.5 거치'],['L0 shoe in, L−1 shoe out · pour LG 3225','L0 설치 · L−1 해체 · LG 3225 타설'],['Strip A/F · install cylinder','알폼 해체 · 실린더 설치'],['Seat on No.8','8번 거치'],['L0 in, L−2 out · distance blocks · holders','슈 이동 · 디스턴스 블록 · 홀더']],
- say:['셋백이 시작돼서 알폼을 25밀리 올려요.','The setback starts here, so we raise the aluminum form twenty-five millimeters.']},
-{z:'(5) UG · 템프 다시',steps:[['Pour UG 4000 (clash areas later)','UG 4000 타설(간섭 부위 나중)'],['Strip A/F · install cylinder','알폼 해체 · 실린더 설치'],['Seat on No.8','8번 거치'],['Pour UG 1050','UG 1050 타설'],['Remove L−2 shoe · temp + cylinder at 11.5','L−2 해체 · 11.5번 템프·실린더']],
- say:['UG는 8번에 거치하고, 템프를 11.5번에 다시 달아요.','On UG, we seat it on number eight and fit the temp stopper at eleven point five.']},
-{z:'(6) UG → L01 · 4번 한 번',steps:[['Seat on Temp 11.5','템프 11.5 거치'],['L0 shoe in, L−1 shoe out','L0 설치 · L−1 해체'],['Pour L01 4000 · anchors −430 / −1650','L01 4000 타설 · 앵커'],['Strip A/F · install cylinder','알폼 해체 · 실린더 설치'],['Seat on No.4 · remove temp stopper','4번 거치 · 템프 해체']],
- say:['L01에서 딱 한 번 4번에 거치하고, 템프를 해체해요.','We seat it on number four only once on L01 and remove the temp stopper.']},
-{z:'(7) L01 → L02 · 셋백 끝',steps:[['L0 in, L−2 out · temp stopper at 7.5','슈 이동 · 템프 7.5번 부착'],['Seat on Temp 7.5','템프 7.5 거치'],['Pour L02 4000 · A/F 25mm DOWN','L02 4000 타설 · 알폼 25mm 다운'],['Strip A/F · install cylinder','알폼 해체 · 실린더 설치'],['Seat on No.9 · remove cylinder','9번 거치 · 실린더 해체']],
- say:['셋백이 끝나서 알폼을 25밀리 내리고, 템프 스토퍼를 반출해요.','The setback ends, so we lower the aluminum form and ship out the temp stoppers.']},
-{z:'(8) L02 · 정상 사이클',steps:[['L0 in, L−2 out · install cylinder','슈 이동 · 실린더 설치'],['Install L−1 shoe (step stool)','L−1 슈 설치(우마)'],['Seat on No.7 · remove cylinder','7번 거치 · 실린더 해체'],['Remove L−2 shoe · install L0 shoe','L−2 해체 · L0 설치'],['Remove L−1 shoe · set A/F · check adapter weight','L−1 해체 · 알폼 세팅 · 어댑터 무게']],
- say:['L02부터는 정상 사이클이고, 7번에 고정이에요.','From L02, it is a normal cycle, and the stopper is fixed at number seven.']},
-{z:'L03 → ROOF · 반복',steps:[['Pour the wall · anchor −430','벽체 타설 · 앵커 −430'],['Strip A/F · install cylinder','알폼 해체 · 실린더 설치'],['Seat on No.7','7번 거치'],['L0 shoe in, L−2 shoe out','L0 설치 · L−2 해체'],['Move up to the next floor','위층으로']],
- say:['L03부터 루프까지 매 층 같은 네 단계를 반복해요.','From L03 to the roof, we repeat the same four steps on every floor.']}
+{z:'기본 사이클',say:['모든 층은 타설, 해체, 인양, 슈 이동 네 단계예요.','Every floor has four steps: pour, strip, lift, and move the shoes.']},
+{z:'(1) B1 · 최초 설치',say:['B1은 4000을 치고, 크레인으로 7번에 설치해요.','On B1, we pour four thousand, and the crane installs it on number seven.']},
+{z:'(2) B1 → LG · 템프 등장',say:['LG가 7225라서 두 번 올라가고, 템프 10.5를 써요.','LG is seventy-two twenty-five high, so we lift twice and use temp ten point five.']},
+{z:'(3) LG · 8번',say:['LG에서는 7번이 아니라 8번에 거치해요.','On LG, we seat it on number eight, not number seven.']},
+{z:'(4) LG → UG · 셋백 시작',say:['셋백이 시작돼서 알폼을 25밀리 올려요.','The setback starts here, so we raise the aluminum form twenty-five millimeters.']},
+{z:'(5) UG · 템프 다시',say:['UG는 8번에 거치하고, 템프를 11.5번에 다시 달아요.','On UG, we seat it on number eight and fit the temp stopper at eleven point five.']},
+{z:'(6) UG → L01 · 4번 한 번',say:['L01에서 딱 한 번 4번에 거치하고, 템프를 해체해요.','We seat it on number four only once on L01 and remove the temp stopper.']},
+{z:'(7) L01 → L02 · 셋백 끝',say:['셋백이 끝나서 알폼을 25밀리 내리고, 템프 스토퍼를 반출해요.','The setback ends, so we lower the aluminum form and ship out the temp stoppers.']},
+{z:'(8) L02 · 정상 사이클',say:['L02부터는 정상 사이클이고, 7번에 고정이에요.','From L02, it is a normal cycle, and the stopper is fixed at number seven.']},
+{z:'L03 → ROOF · 반복',say:['L03부터 루프까지 매 층 같은 네 단계를 반복해요.','From L03 to the roof, we repeat the same four steps on every floor.']}
 ];
-// 순서 맞추기: 몇 일차 → 구간 번호들 (16=12/22 … 26=1/1 셋백 복습 · 27·28 = B1→ROOF 전체 리허설)
-const TWD={16:[0],17:[1],18:[2],19:[3],20:[4],21:[5],22:[6],23:[7],24:[8],25:[9],26:[4,5,6,7],27:[1,2,3,4,5,6,7,8,9],28:[1,2,3,4,5,6,7,8,9]};
 // 숫자 듣기 Tower-3: [들려줄 말, 정답, 한글, 읽는 법, 오답 후보]
 const TWNUM=[
 ['the anchor is at minus four thirty','−430','앵커 −430','−430 = minus four thirty · 세 자리는 1 + 2자리로 끊어요',['−340','−413','430','−4030']],
@@ -2821,12 +2808,44 @@ const TWRP=[
 ];
 // 단어방 맨 앞에 넣을 Tower-3 단어 [영어, 뜻]
 const TWGLOSS=[['stopper','스토퍼(거치 걸림쇠)'],['temporary','임시의(temp)'],['anchor','앵커'],['cylinder','실린더'],['shoe','슈(받침)'],['seat','거치하다, 앉히다'],['lift','인양하다, 들어 올리다'],['strip','탈형하다, 벗겨 내다'],['pour','타설하다, 붓다'],['embed','매립하다, 묻다'],['setback','셋백(벽이 안쪽으로 들어감)'],['step in','안쪽으로 들어가다'],['relocate','위치를 옮기다'],['spindle','스핀들(조절 나사봉)'],['adapter','어댑터'],['extension','연장, 연장 부재'],['bracket','브라켓'],['waling','띠장(웰링)'],['holder','홀더, 고정 부재'],['distance block','간격 블록(디스턴스 블록)'],['step stool','우마, 작업 발판'],['clash','간섭, 충돌'],['platform','발판, 플랫폼'],['profile','프로파일(주 부재)'],['yellow mark','노란 표시'],['double-check','재확인하다'],['strength','강도'],['install','설치하다'],['remove','해체하다, 떼어 내다'],['ship out','반출하다'],['floor height','층고'],['raise','올리다'],['lower','내리다'],['re-install','다시 설치하다'],['hydraulic','유압의'],['crane','크레인'],['joined','결합된, 연결된'],['fixed','고정된'],['cycle','사이클, 반복 주기'],['corner cutting','코너 절단(커팅)']];
-(function(){for(const d of TW3)(ADD[d.step]=ADD[d.step]||[]).push(...d.rows)})();
+const TW3ADD={};for(const d of TW3)(TW3ADD[d.step]=TW3ADD[d.step]||[]).push(...d.rows);
 RP.push(...TWRP); // 롤플레이 30~35번
-(function applyAdd(){const byStep=Object.fromEntries(BASE.map(l=>[l.step,l])),have=new Set(BASE.flatMap(l=>l.items.map(it=>it[1])));
+const OLDN=BASE.map(l=>l.items.length); // Tower-3 문장이 붙기 전 문장 수(REGROUP이 사용)
+/* ==== 세트 재편성 (REGROUP) · 2026-12-23 ====
+ 옛 인도 31~52를 문장 단위로 나눠 '현장 01~12'(출국 전)와 '생활 01~14'(인도에서)로 다시 묶어요.
+  SITE = [제목,{옛 세트 번호(BASE 순서):[현장 문장 번호들]}] · LIFE = [제목,[옛 세트들]] → SITE에 안 뽑힌 나머지가 자동으로 들어가요.
+  날짜별 Tower-3 문장(TW3)은 같은 날의 현장 세트 맨 뒤에 그대로 붙어요. 옛 진도·북마크는 문장 기준으로 새 세트에 옮겨요. */
+const rg=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const SITE=[
+ ['현장 요청·안내',{30:[15,16,17,24,25,26,27],31:[16,17,23,26,27,28,30,31,32],33:[15,16,21,26,27,28,29]}],
+ ['현장 상태 말하기 (be동사)',{32:[5,6,7,10,16,...rg(20,29)],34:[0,1,2,3,4,8,9,10,11]}],
+ ['~되어 있어야 해요 (Have to be)',{45:[...rg(0,25),29]}],
+ ['~하는 게 좋아요 (Should)',{41:[0,1,2,3,5,6,7,8,9,10,15,17,18,20,21,22,24,25,28]}],
+ ['회의 말 · There is',{35:[0,1,2,3,6,15,16,23,24],46:[0,1,5,7,10,11,12,13,14,17,18,20,21,23,24,25,27,28,29]}],
+ ['해야 해요 (Have to)',{36:[...rg(0,14),16,24,25,27,28,29]}],
+ ['When · Before',{47:[0,1,2,3,6,7,9,10,11,12,14,15,17,19,20,22,23,24,25,26,28,29]}],
+ ['After · Because · So',{48:[2,3,4,7,8,9,11,12,13,17,18,20,25,26,27],40:[1,5,6,7,10,11,16,17,20,21,24,27]}],
+ ['If · And · But · Or',{51:[0,1,2,3,4,5,8,10,13,17,18,22,23,25,26,27,29],38:[0,1,2,3,8,9,10,17,20,21,27]}],
+ ['다 했어요 (현재완료)',{39:[0,1,2,8,9,10,11,12,13,14,16,17,18,19,20,21,22,23,24]}],
+ ['할 수 있었어요 · 할 수 있을 거예요',{49:[0,1,2,3,6,7,11,12,14,18,20,21,22,25],50:[0,1,2,3,7,8,10,11,12,14,17,19,22,27]}],
+ ['해야 했어요 (Had to)',{37:[0,1,2,3,4,5,6,7,10,11,12,13,15,16,20,21,22,24,25,28]}]];
+const LIFE=[['Please 부탁 (숙소·택시)',[30]],['공손한 요청 (식당·숙소)',[31]],['be동사 (생활)',[32,34]],['be동사 (소개·가게)',[33]],['인사·시장 표현',[35]],['Have to · Had to (생활)',[36,37,45]],['Because · So · Should (생활)',[40,41]],['And · But · When · Before (생활)',[38,47]],['현재완료 · After (생활)',[39,48]],['There is · If (생활)',[46,51]],['Was / Will be able to (생활)',[49,50]],['Used to',[42]],['Used to be',[43]],['Want to be',[44]]];
+function regroup(){const old=BASE.slice(30),at=o=>BASE[+o],p2=n=>String(n).padStart(2,'0');
+ const S1=SITE.map(([title,pk],n)=>{const items=Object.entries(pk).flatMap(([o,ix])=>ix.map(i=>at(o).items[i])).concat(BASE[30+n].items.slice(OLDN[30+n]));return{id:'fs'+p2(n+1),step:'현장 '+p2(n+1),title,items}});
+ const used=new Set(S1.flatMap(l=>l.items));
+ const S2=LIFE.map(([title,os],n)=>({id:'lf'+p2(n+1),step:'생활 '+p2(n+1),title,items:os.flatMap(o=>at(o).items.filter(it=>!used.has(it)))}));
+ const nw=S1.concat(S2),pos=new Map();nw.forEach(l=>l.items.forEach((it,i)=>pos.set(it,[l.id,i])));
+ // 옛 진도(A 받은 문장)·북마크 옮기기 · 옛 백업을 불러와도 다시 한 번 옮겨요
+ if(old.some(l=>S.prog[l.id])){if(!st.get('progold',null))st.set('progold',S.prog);
+  old.forEach(l=>{const p=S.prog[l.id];if(!p)return;['pa','ta'].forEach(k=>(p[k]||[]).forEach(i=>{const q=pos.get(l.items[i]);if(!q)return;const o=S.prog[q[0]]=S.prog[q[0]]||{};o[k]=[...new Set((o[k]||[]).concat(q[1]))]}));delete S.prog[l.id]});saveProg()}
+ let mv=false;old.forEach(l=>l.items.forEach((it,i)=>{const k=l.id+':'+i,q=pos.get(it);if(S.marks[k]){delete S.marks[k];if(q)S.marks[q[0]+':'+q[1]]=true;mv=true}}));if(mv)st.set('marks',S.marks);
+ const rs=st.get('resume',{});let rc=false;old.forEach(l=>['practice','test'].forEach(m=>{if(rs[l.id+'|'+m]){delete rs[l.id+'|'+m];rc=true}}));if(rc)st.set('resume',rs);
+ BASE.splice(30,old.length,...nw)}
+function applyAdd(ADD,ADD_SETS){const byStep=Object.fromEntries(BASE.map(l=>[l.step,l])),have=new Set(BASE.flatMap(l=>l.items.map(it=>it[1])));
  for(const [step,rows] of Object.entries(ADD)){const l=byStep[step];if(!l){console.warn('ADD: 세트 없음',step);continue}
   for(const [ko,en,memo] of rows){if(have.has(en))continue;l.items.push([ko,en]);have.add(en);if(memo)MEMO0[en]=memo}}
- for(const ns of ADD_SETS){if(BASE.some(l=>l.id===ns.id))continue;BASE.push({id:ns.id,step:ns.step,title:ns.title,items:ns.items.map(r=>[r[0],r[1]])});ns.items.forEach(r=>{if(r[2]&&!(r[1] in MEMO0))MEMO0[r[1]]=r[2]})}})();
+ for(const ns of ADD_SETS){if(BASE.some(l=>l.id===ns.id))continue;BASE.push({id:ns.id,step:ns.step,title:ns.title,items:ns.items.map(r=>[r[0],r[1]])});ns.items.forEach(r=>{if(r[2]&&!(r[1] in MEMO0))MEMO0[r[1]]=r[2]})}}
+applyAdd(TW3ADD,[]);regroup();applyAdd(ADD,ADD_SETS);
 /* ---- 문장 메모 (숙어 노트) ---- */
 S.memo=st.get('memo',{});
 function memoGet(en){return en in S.memo?S.memo[en]:(MEMO0[en]||'')}
@@ -2843,7 +2862,7 @@ function memoBind(en){const b=$('mmb');if(b)b.onclick=()=>{S.memoEdit=en;render(
 S.qn=st.get('qn',{n:0,items:[]});
 function qnSave(){st.set('qn',S.qn)}
 function qnSet(){let l=S.custom.find(c=>c.id==='qset');if(!l){l={id:'qset',step:'내 문장',title:'내 궁금 문장',items:[]};S.custom.push(l)}return l}
-function qnSaveCustom(){st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'&&c.id!=='check'&&c.id!=='pset'&&c.id!=='tset'))}
+function qnSaveCustom(){st.set('custom',S.custom.filter(c=>c.id!=='marks'&&c.id!=='review'&&c.id!=='check'&&c.id!=='pset'))}
 function qnCopyText(){const P=S.qn.items;return '[궁금 노트 '+P.length+'개] 자연스러운 영어로 고쳐 주세요. 답은 "#번호 | 영어 문장 | 짧은 설명" 형식으로.\n'+P.map(x=>'#'+x.id+' 한국어: '+x.ko+(x.my?' / 내 영어: '+x.my:'')).join('\n')}
 function qnImport(txt){let ok=0;const l=qnSet();
  txt.split(/\n+/).forEach(line=>{line=line.replace(/[`*]/g,'').replace(/^[\s\-•>]+/,'');const m=line.trim().match(/^#?\s*(\d+)\s*[|｜]\s*(.+?)\s*(?:[|｜]\s*(.*))?$/);if(!m)return;
@@ -2877,6 +2896,11 @@ function vQn(){
 /* ---- 내 일기: 하루 3문장 쓰기 → 클로드 교정 붙여넣기 → 다음 날(1·3·7일 뒤) 한글 보고 말하기 ---- */
 S.dy=st.get('dy',{});
 const dyDate=dayDate;
+// 일기 한 날 기록은 꼭 dyRec로 꺼내요. 말하기만 먼저 한 날은 쓰기 칸(w)이 없어서 화면이 멈추던 문제를 여기서 막아요
+function dyFix(d){if(!d||typeof d!=='object'||Array.isArray(d))d={};if(!Array.isArray(d.w))d.w=[];d.w=[0,1,2].map(i=>typeof d.w[i]==='string'?d.w[i]:'');
+ if(d.items!=null)d.items=(Array.isArray(d.items)?d.items:[]).filter(x=>Array.isArray(x)&&x[0]&&x[1]);if(d.said!=null&&!Array.isArray(d.said))d.said=[];return d}
+function dyRec(k){return S.dy[k]=dyFix(S.dy[k])}
+if(!S.dy||typeof S.dy!=='object'||Array.isArray(S.dy))S.dy={};Object.keys(S.dy).forEach(k=>{if(/^\d+$/.test(k))dyRec(k);else delete S.dy[k]});
 function dySave(){st.set('dy',S.dy)}
 function dySet(){let l=S.custom.find(c=>c.id==='dset');if(!l){l={id:'dset',step:'내 일기',title:'내 일기',items:[]};S.custom.push(l)}
  const keys=Object.keys(S.dy).map(Number).sort((a,b)=>a-b);l.items=[];keys.forEach(k=>{const d=S.dy[k];d.ix=[];(d.items||[]).forEach(it=>{d.ix.push(l.items.length);l.items.push(it)})});return l}
@@ -2888,19 +2912,19 @@ function dyDue(k){const o=[],l=S.custom.find(c=>c.id==='dset');if(!l)return o;Ob
 function dyGradN(){return Object.values(S.dyg).filter(g=>g.grad!=null).length}
 function dyWrote(k){const d=S.dy[k];return !!(d&&d.items&&d.items.length)}
 function dySpoke(k){const due=dyDue(k);if(!due.length)return null;const s=new Set((S.dy[k]||{}).said||[]);return due.every(i=>s.has(i))}
-function dyHit(ix,pass){if(S.dyRun!==Math.max(0,dayIdx())||L().id!=='dset')return;const k=S.dyRun,d=S.dy[k]=S.dy[k]||{};const s=new Set(d.said||[]);s.add(ix);d.said=[...s];dySave();
+function dyHit(ix,pass){if(S.dyRun==null||L().id!=='dset')return;const k=S.dyRun,d=dyRec(k);const s=new Set(d.said||[]);s.add(ix);d.said=[...s];dySave();
  const it=L().items[ix];if(!it||pass)return;const g=dyG(it[1]),stt=dyState(it[1],k);
  if(stt==='check'&&!g.ok){g.ok=true;g.okd=k;toast('7일 확인 통과 · 완전히 졸업!')}
  else if(stt==='daily'){if(!g.days.includes(k))g.days.push(k);if(g.days.length>=3&&g.grad==null){g.grad=k;toast('🎓 졸업! 7일 뒤 한 번 더 확인해요')}}
  st.set('dyg',S.dyg)}
 GRADE_HOOKS.push((ix,g,pass)=>{if(g==='A')dyHit(ix,pass);else dyMiss(ix)});
-function dyMiss(ix){if(S.dyRun!==Math.max(0,dayIdx())||L().id!=='dset')return;const it=L().items[ix];if(!it)return;const k=S.dyRun,g=S.dyg[it[1]];
+function dyMiss(ix){if(S.dyRun==null||L().id!=='dset')return;const it=L().items[ix];if(!it)return;const k=S.dyRun,g=S.dyg[it[1]];
  if(g&&g.grad!=null&&g.grad!==k&&dyState(it[1],k)==='check'&&!g.ok){g.grad=null;g.days=[];st.set('dyg',S.dyg);toast('다시 매일 목록으로 돌아가요')}}
 function dyPill(k){const w=dyWrote(k),sp=dySpoke(k);return (w?'쓰기 ✓':'쓰기 전')+(sp===null?'':sp?' · 말하기 ✓':' · 말하기 전')}
 function dyCopyText(k){const d=S.dy[k];return '영어 일기 교정 부탁해. '+dyDate(k)+' 일기야.\n'+d.w.map((x,i)=>x.trim()?(i+1)+'. '+x.trim():'').filter(Boolean).join('\n')+
  '\n\n모르는 부분은 한글로 썼어. 자연스러운 영어로 고쳐 주고, 각 줄을 아래 형식으로만 답해줘(설명 없이 이 줄들만):\n번호 | 한글 뜻 | 고친 영어 | 고친 이유 한 줄'}
 function dyImport(k,txt){const d=S.dy[k];if(!d)return 0;const out=[];
- txt=txt.replace(/[ \t\u00a0]+(?=#?\d{1,2}\s*[.)]?\s*[|｜])/g,'\n');
+ txt=txt.replace(/\t+/g,' | ').replace(/[ \u00a0]+(?=#?\d{1,2}\s*[.)]?\s*[|｜])/g,'\n');
  txt.split(/\n+/).forEach(line=>{line=line.replace(/[`*]/g,'').replace(/^[\s\-•>]+/,'');const m=line.trim().match(/^#?\s*(\d+)\s*[.)]?\s*[|｜]\s*(.+?)\s*[|｜]\s*(.+?)\s*(?:[|｜]\s*(.*))?$/);if(!m)return;
   const n=+m[1],ko=m[2].trim(),en=m[3].trim(),why=(m[4]||'').trim();if(!/[A-Za-z]/.test(en))return;
   out.push([ko,en]);const memo=[];const my=d.w[n-1];if(my&&my.trim()&&my.trim()!==en)memo.push('내가 쓴 문장: '+my.trim());if(why)memo.push(why);if(memo.length)S.memo[en]=memo.join(' / ')});
@@ -2908,27 +2932,28 @@ function dyImport(k,txt){const d=S.dy[k];if(!d)return 0;const out=[];
 function dyOpen(){stopPlay();S.view='dy';render();window.scrollTo(0,0)}
 function vDy(){
  header('내 일기',()=>{S.dyEd=null;if(S.dyFrom==='lesson'){S.dyFrom=null;S.li=lessons().indexOf(dySet());S.view='lesson'}else S.view='home';render()});
- const k=Math.max(0,dayIdx());let kw=S.dyDay!=null?S.dyDay:k;if(S.dyAhead&&S.dyDay==null)kw=nextOpenDay(kw,dyWrote);
- const d=S.dy[kw]=S.dy[kw]||{w:['','','']},pend=Object.keys(S.dy).map(Number).filter(x=>S.dy[x].sent&&!dyWrote(x)).sort((a,b)=>b-a)[0];
- const l=dySet(),due=dyDue(k),sp=dySpoke(k),said=new Set((S.dy[k]||{}).said||[]),ta='style="min-height:0;height:64px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit"';
+ dySet();const k=Math.max(0,dayIdx());let kw=S.dyDay!=null?S.dyDay:k;if(S.dyAhead&&S.dyDay==null)kw=nextOpenDay(kw,dyWrote);
+ const d=dyRec(kw),pend=Object.keys(S.dy).map(Number).filter(x=>S.dy[x].sent&&!dyWrote(x)).sort((a,b)=>b-a)[0];
+ const ks=kw<k?kw:k,kl=ks<k?dyDate(ks)+' ':'오늘 ',tk=d.sent&&!dyWrote(kw)?kw:pend!=null?pend:kw; // 지난 날을 열면 말하기도 그 날 몫
+ const l=dySet(),due=dyDue(ks),sp=dySpoke(ks),said=new Set((S.dy[ks]||{}).said||[]),ta='style="min-height:0;height:64px;width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:var(--card);color:inherit"';
  const past=Object.keys(S.dy).map(Number).filter(x=>dyWrote(x)).sort((a,b)=>b-a);
  $('main').innerHTML=
   '<section class="score" style="display:grid;gap:8px"><b>① '+(kw>k?dyDate(kw)+' 일기 미리 쓰기':kw<k?dyDate(kw)+' 일기 (지난 날)':'오늘 일기 · '+dyDate(k))+' · 3문장</b><div class="note">'+(kw>k?'미리 쓴 일기는 그날 쓴 것으로 쳐요 · 말하기는 그다음 날부터 나와요':'오늘 한 일이나 내일 할 말을 영어로 써요. 모르는 부분은 한글로 써도 돼요.')+'</div>'+
   [0,1,2].map(i=>'<textarea class="dyw" data-i="'+i+'" rows="2" '+ta+' placeholder="'+['예: Today I checked the materials.','예: Two braces was bent, so I 따로 빼뒀어.','예: Tomorrow we will 인양 the bracket.'][i]+'">'+esc(d.w[i]||'')+'</textarea>').join('')+
   '<button class="btn coral" id="dycp">'+(d.sent?'다시 복사하기':'클로드에게 보낼 내용 복사')+'</button><div class="note">복사해서 클로드 대화창에 붙여넣으면 고쳐 드려요.</div>'+(S.dyAhead||kw!==k?'<button class="chip" id="dyah">오늘 일기로 돌아가기</button>':dyWrote(k)?'<button class="chip" id="dyah">다음 날 일기 미리 쓰기 →</button>':'')+'</section>'+
-  '<section class="score" style="display:grid;gap:8px"><b>② 클로드 답 붙여넣기'+(pend!=null&&pend!==k?' · '+dyDate(pend)+' 일기':'')+'</b>'+
+  '<section class="score" style="display:grid;gap:8px"><b>② 클로드 답 붙여넣기 · '+(tk===k?'오늘':dyDate(tk))+' 일기</b>'+
   '<textarea id="dyin" '+ta.replace('64px','90px')+' placeholder="1 | 오늘 자재를 확인했어요 | I checked the materials today. | today는 문장 끝"></textarea><button class="btn" id="dyim">고친 문장 저장</button>'+
   (dyWrote(kw)?'<div class="note">'+(kw>k?dyDate(kw):'오늘')+' 일기 저장됨 ✓ · 다음 날부터 말하기에 나와요</div>':'')+'</section>'+
-  '<section class="score" style="display:grid;gap:8px"><b>③ 오늘 말할 일기 · '+due.length+'문장 · 졸업 '+dyGradN()+'문장</b><div class="note">서로 다른 날 A 3번이면 졸업 🎓 · 7일 뒤 한 번 확인(틀리면 다시 매일)</div>'+
-  (due.length?due.map(i=>{const en=l.items[i][1],g=S.dyg[en]||{days:[]},stt=dyState(en,k),tag=stt==='check'?'7일 확인':g.grad===k?'🎓 졸업':'A '+g.days.length+'/3';return '<div class="nrow" style="grid-template-columns:1fr auto"><span>'+esc(l.items[i][0])+'</span><em>'+(said.has(i)?'✓ ':'')+tag+'</em></div>'}).join('')+
-   '<button class="btn coral" id="dygo">'+(sp?'한 번 더 말하기':'한글 보고 영어로 말하기 ('+due.length+'문장)')+'</button>':'<div class="note">'+(dyGradN()?'오늘 말할 문장이 없어요 · 새 일기는 내일부터 나와요':'어제까지 쓴 일기가 저장되면 여기에 나와요.')+'</div>')+'</section>'+
+  '<section class="score" style="display:grid;gap:8px"><b>③ '+kl+'말할 일기 · '+due.length+'문장 · 졸업 '+dyGradN()+'문장</b><div class="note">서로 다른 날 A 3번이면 졸업 🎓 · 7일 뒤 한 번 확인(틀리면 다시 매일)</div>'+
+  (due.length?due.map(i=>{const en=l.items[i][1],g=S.dyg[en]||{days:[]},stt=dyState(en,ks),tag=stt==='check'?'7일 확인':g.grad===ks?'🎓 졸업':'A '+g.days.length+'/3';return '<div class="nrow" style="grid-template-columns:1fr auto"><span>'+esc(l.items[i][0])+'</span><em>'+(said.has(i)?'✓ ':'')+tag+'</em></div>'}).join('')+
+   '<button class="btn coral" id="dygo">'+(sp?'한 번 더 말하기':'한글 보고 영어로 말하기 ('+due.length+'문장)')+'</button>':'<div class="note">'+(dyGradN()?kl+'말할 문장이 없어요 · 새 일기는 내일부터 나와요':'어제까지 쓴 일기가 저장되면 여기에 나와요.')+'</div>')+'</section>'+
   (past.length?'<section class="score" id="dypast" style="display:grid;gap:6px"><b>지난 일기 · 고치기·지우기</b>'+past.slice(0,14).map(x=>'<div style="display:grid;gap:4px;border-top:1px dashed #ead79a;padding-top:6px"><div style="display:flex;justify-content:space-between;align-items:center"><em style="font-style:normal;font-weight:700">'+dyDate(x)+'</em><button class="chip" style="min-height:30px;padding:2px 10px;font-size:12px" data-dydd="'+x+'">이 날 전체 지우기</button></div>'+S.dy[x].items.map((it,i)=>S.dyEd===x+':'+i?'<div style="display:grid;gap:4px"><input class="fld" id="dyek" value="'+esc(it[0])+'"><input class="fld" id="dyee" value="'+esc(it[1])+'"><div class="row"><button class="chip on" id="dyes">저장</button><button class="chip" id="dyec">취소</button></div></div>':'<div style="display:flex;gap:6px;align-items:center"><span style="flex:1">'+((S.dyg[it[1]]||{}).grad!=null?'🎓 ':'')+esc(it[1])+'<br><small style="opacity:.65">'+esc(it[0])+'</small></span><button class="chip" style="min-height:32px;padding:2px 10px;font-size:13px" data-dye="'+x+':'+i+'">고치기</button><button class="chip" style="min-height:32px;padding:2px 10px;font-size:13px" data-dyx="'+x+':'+i+'">✕</button></div>').join('')+'</div>').join('')+
    '<button class="btn ghost" id="dyall">내 일기 세트 전체 ('+l.items.length+'문장)</button></section>':'');
  document.querySelectorAll('.dyw').forEach(t=>t.oninput=()=>{d.w[+t.dataset.i]=t.value;dySave()});
  $('dycp').onclick=()=>{if(!d.w.some(x=>x.trim())){toast('한 문장 이상 써 주세요');return}d.sent=true;dySave();const t=dyCopyText(kw),ok=()=>{toast('복사했어요 · 클로드 대화창에 붙여넣기 하세요');render()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>wxFallback(t,ok));else wxFallback(t,ok)};
- $('dyim').onclick=()=>{const tk=pend!=null?pend:kw;const n=dyImport(tk,$('dyin').value);if(n){toast(dyDate(tk)+' 일기 '+n+'문장 저장 · 메모에 고친 이유가 들어갔어요');render()}else toast('형식을 못 읽었어요 · "번호 | 한글 | 영어 | 이유" 줄인지 확인해 주세요')};
+ $('dyim').onclick=()=>{const n=dyImport(tk,$('dyin').value);if(n){toast(dyDate(tk)+' 일기 '+n+'문장 저장 · 메모에 고친 이유가 들어갔어요');render()}else toast('형식을 못 읽었어요 · "번호 | 한글 | 영어 | 이유" 줄인지 확인해 주세요')};
  const dyah=$('dyah');if(dyah)dyah.onclick=()=>{if(S.dyDay!=null&&S.dyDay!==k){S.dyDay=null;S.dyAhead=false}else{S.dyDay=null;S.dyAhead=!S.dyAhead}render();window.scrollTo(0,0)};
- const go=$('dygo');if(go)go.onclick=()=>{S.li=lessons().indexOf(dySet());S.dyRun=k;start('practice',due)};
+ const go=$('dygo');if(go)go.onclick=()=>{S.li=lessons().indexOf(dySet());S.dyRun=ks;start('practice',due)};
  const dyCh=()=>{dySave();dySet();qnSaveCustom();render()};
  document.querySelectorAll('[data-dye]').forEach(b=>b.onclick=()=>{S.dyEd=b.dataset.dye;render();const e=$('dyee');if(e)e.focus()});
  document.querySelectorAll('[data-dyx]').forEach(b=>b.onclick=()=>{const [x,i]=b.dataset.dyx.split(':').map(Number);S.dy[x].items.splice(i,1);S.dyEd=null;dyCh();toast('지웠어요')});
@@ -3198,8 +3223,34 @@ function wNewRound(){const D=wBuild();const p=wPend(D).slice(0,5);if(!p.length){
  S.wr={ids:p,L:shuffle(p),R:shuffle(p),sel:null,ok:[],bad:[],sum:false};return true}
 function wOpen(){stopPlay();S.wr=null;S.wq=null;S.view='wd';render()}
 function wToggleOut(i){const k=wKey(i);S.wx=S.wx.includes(k)?S.wx.filter(x=>x!==k):S.wx.concat([k]);st.set('wx',S.wx)}
+/* ---- 별표 단어: 단어방에서 별을 누른 단어만 따로 모아 공부 (저장 hm_wstar) ---- */
+S.wstar=st.get('wstar',[]).filter(k=>WSET.has(k));
+const wStar=i=>S.wstar.includes(wKey(i));
+const WIDX=Object.fromEntries(WD.map((w,i)=>[w[0],i]));
+const wStarIds=()=>S.wstar.map(k=>WIDX[k]).filter(i=>i!=null);
+const wStarBtn=i=>'<button class="wst'+(wStar(i)?' on':'')+'" data-wst="'+i+'" aria-label="별표" aria-pressed="'+wStar(i)+'">'+(wStar(i)?'★':'☆')+'</button>';
+function wStarBind(f){document.querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{const i=+b.dataset.wst,k=wKey(i),on=!wStar(i);S.wstar=on?[k].concat(S.wstar):S.wstar.filter(x=>x!==k);st.set('wstar',S.wstar);
+ document.querySelectorAll('[data-wst="'+i+'"]').forEach(x=>{x.textContent=on?'★':'☆';x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(f)f(i,on)})}
+function vWs(){
+ header('별표 단어',()=>{stopPlay();S.view='wd';render()});
+ const ids=wStarIds(),hd=!!S.wshide,row=(i,h)=>'<div class="wi"><button class="mini2" data-ws="'+i+'" aria-label="듣기">'+IC.spk+'</button><div'+(h?' data-wrv role="button"':'')+'><b>'+esc(WD[i][0])+'</b><small'+(h?' class="hid"':'')+'>'+esc(WD[i][1])+'</small></div>'+wStarBtn(i)+'</div>';
+ $('main').innerHTML='<section class="score" style="display:grid;gap:8px"><b style="font-size:18px">★ 별표 단어 '+ids.length+'개</b><div class="note">'+(ids.length?'여기서 하는 연습은 하루 단어 진도와 상관없이 몇 번이든 해도 돼요':'단어방에서 ☆를 누르거나, 아래에서 단어를 찾아 ☆를 누르면 여기에 모여요')+'</div>'+
+  (ids.length?'<button class="btn coral" id="wsgo">소리 듣고 뜻 맞추기</button><button class="btn ghost" id="wslb">흘려듣기 · 한글 → 영어 2번</button>':'')+'</section>'+
+  '<section class="score" style="display:grid;gap:8px"><b>단어 찾아 별표 달기</b><input class="fld" id="wsf" placeholder="영어나 한글로 찾기 (예: anchor, 앵커)" value="'+esc(S.wsq||'')+'" autocapitalize="off" autocomplete="off"><div class="wlist" id="wsr"></div></section>'+
+  (ids.length?'<div class="row"><button class="chip'+(hd?' on':'')+'" id="wshd">'+(hd?'뜻 보이기':'뜻 가리기')+'</button><button class="chip'+(S.wslow?' on':'')+'" id="wsl">0.5배 천천히</button></div>'+(hd?'<div class="note" style="text-align:center">단어를 누르면 뜻이 보여요</div>':'')+'<div class="wlist" id="wsls">'+ids.map(i=>row(i,hd)).join('')+'</div>':'');
+ const bind=()=>{document.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>wSay(WD[+b.dataset.ws][0]));wStarBind((i,on)=>{toast(on?'별표 단어에 넣었어요':'별표를 뺐어요 · 다시 누르면 돌아와요')});document.querySelectorAll('[data-wrv]').forEach(d=>d.onclick=()=>d.querySelector('small').classList.toggle('hid'))};
+ const find=()=>{const q=(S.wsq||'').trim().toLowerCase(),box=$('wsr');if(!q){box.innerHTML='';bind();return}
+  const a=[];WD.forEach((w,i)=>{const e=w[0].toLowerCase(),p=e===q?0:e.startsWith(q)?1:e.includes(q)||w[1].includes(q)?2:9;if(p<9)a.push([p,i])});a.sort((x,y)=>x[0]-y[0]);
+  box.innerHTML=a.length?a.slice(0,20).map(x=>row(x[1],false)).join('')+(a.length>20?'<div class="note">'+a.length+'개 중 20개만 보여요 · 더 길게 써 보세요</div>':''):'<div class="note">단어방에 없는 단어예요</div>';bind()};
+ $('wsf').oninput=e=>{S.wsq=e.target.value;find()};
+ const go=$('wsgo');if(go)go.onclick=()=>{S.wr=null;S.wq={ids:shuffle(ids),k:0,pr:true,st:true,ok:0};wQuizOpts();S.view='wd';render();setTimeout(()=>{if(S.wq)wSay(WD[S.wq.ids[0]][0])},300)};
+ const lb=$('wslb');if(lb)lb.onclick=()=>{S.wlst=true;S.wli=0;S.view='wl';render()};
+ const h=$('wshd');if(h)h.onclick=()=>{S.wshide=!S.wshide;keepScroll(render)};
+ wSlowBtn();find();
+}
+const wlList=()=>S.wlst?wStarIds():wBuild().list.filter(i=>!wOut(i));
 function vWd(){
- header('단어방',()=>{stopPlay();S.wr=null;S.view='home';render()});
+ header(S.wq&&S.wq.st?'별표 단어':'단어방',()=>{stopPlay();S.wr=null;const s=S.wq&&S.wq.st;S.wq=null;S.view=s?'ws':'home';render()});
  const D=wBuild(),pend=wPend(D),tot=D.list.filter(i=>!wOut(i)).length,dn=tot-pend.length,ws=wStats();
  const R=S.wr;
  // 1) 짝 맞추기 진행 중
@@ -3221,25 +3272,26 @@ function vWd(){
  // 2) 한 판 끝: 정리
  if(R&&R.sum){
   const left=wPend(D).length;
-  $('main').innerHTML='<section class="score" style="display:grid;gap:4px"><div class="note">5개 맞추기 끝 · '+(D.c?dyDate(D.d)+' 몫 ':'오늘 ')+(tot-left)+' / '+tot+'</div><b style="font-size:18px">한 번에 맞춘 단어 '+R.ids.filter(i=>!R.bad.includes(i)).length+'개</b><div class="note">틀린 단어는 내일 다시 나와요 · 아는 단어는 빼기를 누르면 다시 안 나와요</div></section>'+
-  '<div class="wlist">'+R.ids.map(i=>'<div class="wi"><button class="mini2" data-ws="'+i+'" aria-label="듣기">'+IC.spk+'</button><div><b>'+esc(WD[i][0])+'</b><small>'+esc(WD[i][1])+'</small></div><span class="ck'+(R.bad.includes(i)?'':' ok')+'">'+(R.bad.includes(i)?'내일 다시':'통과')+'</span><button class="chip'+(wOut(i)?' on':'')+'" data-wo="'+i+'">'+(wOut(i)?'뺐어요':'빼기')+'</button></div>').join('')+'</div>'+
+  $('main').innerHTML='<section class="score" style="display:grid;gap:4px"><div class="note">5개 맞추기 끝 · '+(D.c?dyDate(D.d)+' 몫 ':'오늘 ')+(tot-left)+' / '+tot+'</div><b style="font-size:18px">한 번에 맞춘 단어 '+R.ids.filter(i=>!R.bad.includes(i)).length+'개</b><div class="note">중요한 단어는 ☆를 누르면 따로 모여요 · 틀린 단어는 내일 다시 · 아는 단어는 빼기</div></section>'+
+  '<div class="wlist">'+R.ids.map(i=>'<div class="wi"><button class="mini2" data-ws="'+i+'" aria-label="듣기">'+IC.spk+'</button><div><b>'+esc(WD[i][0])+'</b><small>'+esc(WD[i][1])+'</small></div><span class="ck'+(R.bad.includes(i)?'':' ok')+'">'+(R.bad.includes(i)?'내일 다시':'통과')+'</span>'+wStarBtn(i)+'<button class="chip'+(wOut(i)?' on':'')+'" data-wo="'+i+'">'+(wOut(i)?'뺐어요':'빼기')+'</button></div>').join('')+'</div>'+
   '<button class="btn coral" id="wn">'+(left?'다음 5개':'오늘 단어 마무리')+'</button>';
   document.querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>wSay(WD[+b.dataset.ws][0]));
   document.querySelectorAll('[data-wo]').forEach(b=>b.onclick=()=>{wToggleOut(+b.dataset.wo);render()});
+  wStarBind();
   $('wn').onclick=()=>{if(wPend(D).length&&wNewRound()){render();return}S.wr=null;wStartQuiz();render()};
   return}
  // 3) 틀린 단어 4지선다 확인
- if(S.wq){const Q=S.wq;if(Q.k>=Q.ids.length){S.wq=null;if(Q.pr){toast('틀린 단어 연습 끝!');render();return}D.quiz=true;st.set(D.c?'wdc':'wdday',D);render();return}
+ if(S.wq){const Q=S.wq;if(Q.k>=Q.ids.length){S.wq=null;if(Q.st){toast('별표 단어 '+Q.ids.length+'개 중 '+Q.ok+'개 맞혔어요');S.view='ws';render();return}if(Q.pr){toast('틀린 단어 연습 끝!');render();return}D.quiz=true;st.set(D.c?'wdc':'wdday',D);render();return}
   const i=Q.ids[Q.k];
-  $('main').innerHTML='<section class="hero" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+(Q.pr?'틀린 단어 연습':'틀린 단어 한 번 더')+'</b><span>'+(Q.k+1)+' / '+Q.ids.length+'</span></div></section>'+
-  '<div class="card" style="min-height:170px"><button class="play" id="wqp" aria-label="듣기">'+IC.spk+'</button><div class="en">'+(Q.pick!=null?esc(WD[i][0]):'')+'</div></div>'+
+  $('main').innerHTML='<section class="hero" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+(Q.st?'★ 별표 단어':Q.pr?'틀린 단어 연습':'틀린 단어 한 번 더')+'</b><span>'+(Q.k+1)+' / '+Q.ids.length+'</span></div></section>'+
+  '<div class="card" style="min-height:170px"><button class="play" id="wqp" aria-label="듣기">'+IC.spk+'</button><div class="en">'+(Q.pick!=null?esc(WD[i][0]):'')+'</div>'+(Q.pick!=null?wStarBtn(i):'')+'</div>'+
   '<div class="opt">'+Q.op.map(j=>'<button class="wr'+(Q.pick!=null&&j===i?' ok':'')+(Q.pick===j&&j!==i?' bad':'')+'" data-wq="'+j+'"'+(Q.pick!=null?' disabled':'')+'>'+esc(WD[j][1])+'</button>').join('')+'</div>'+
-  (Q.pick!=null?'<button class="btn" id="wqn">다음</button>':'')+'<div class="row"><button class="chip'+(S.wslow?' on':'')+'" id="wsl">0.5배 천천히</button><button class="chip" id="wqx">이 단어 빼기</button>'+(Q.pr?'<button class="chip" id="wqq">그만하기</button>':'')+'</div>';
+  (Q.pick!=null?'<button class="btn" id="wqn">다음</button>':'')+'<div class="row"><button class="chip'+(S.wslow?' on':'')+'" id="wsl">0.5배 천천히</button>'+(Q.st?'':'<button class="chip" id="wqx">이 단어 빼기</button>')+(Q.pr?'<button class="chip" id="wqq">그만하기</button>':'')+'</div>';
   $('wqp').onclick=()=>wSay(WD[i][0]);
-  document.querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>{Q.pick=+b.dataset.wq;wSay(WD[i][0]);render()});
-  wSlowBtn();
-  $('wqx').onclick=()=>{wToggleOut(i);toast('"'+WD[i][0]+'" 뺐어요 · 다시 안 나와요');Q.ids.splice(Q.k,1);wQuizOpts();render();setTimeout(()=>{const Q2=S.wq;if(Q2&&Q2.k<Q2.ids.length)wSay(WD[Q2.ids[Q2.k]][0])},250)};
-  const qq=$('wqq');if(qq)qq.onclick=()=>{S.wq=null;render()};
+  document.querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>{Q.pick=+b.dataset.wq;if(Q.pick===i)Q.ok=(Q.ok||0)+1;wSay(WD[i][0]);render()});
+  wSlowBtn();wStarBind();
+  const wqx=$('wqx');if(wqx)wqx.onclick=()=>{wToggleOut(i);toast('"'+WD[i][0]+'" 뺐어요 · 다시 안 나와요');Q.ids.splice(Q.k,1);wQuizOpts();render();setTimeout(()=>{const Q2=S.wq;if(Q2&&Q2.k<Q2.ids.length)wSay(WD[Q2.ids[Q2.k]][0])},250)};
+  const qq=$('wqq');if(qq)qq.onclick=()=>{if(Q.st)S.view='ws';S.wq=null;render()};
   const qn=$('wqn');if(qn)qn.onclick=()=>{Q.k++;wQuizOpts();render();setTimeout(()=>{const Q2=S.wq;if(Q2&&Q2.k<Q2.ids.length)wSay(WD[Q2.ids[Q2.k]][0])},250)};
   return}
  // 4) 단어방 첫 화면
@@ -3259,13 +3311,14 @@ function vWd(){
    '<button class="btn coral" id="wm">새 단어 20개 더 하기</button>'
    :'<button class="btn coral" id="wgo">'+(dn?'짝 맞추기 이어서':'짝 맞추기 시작')+'</button>')+
   (wWrong().length?'<button class="btn" id="wwr">틀린 단어 연습 · '+wWrong().length+'개</button>':'')+
+  '<button class="btn ghost" id="wsb">★ 별표 단어 · '+(S.wstar.length?S.wstar.length+'개':'찾아서 모으기')+'</button>'+
   '<button class="btn ghost" id="wlb">흘려듣기 · 한글 → 영어 2번</button>'+
   '<div class="note" style="text-align:center">처음 보는 단어는 흘려듣기로 먼저 한 번 들어 두면 쉬워요</div>'+
   (S.wx.length?'<button class="chip" id="wxl" style="align-self:center">뺀 단어 '+S.wx.length+'개 보기</button>':'')+
   (S.wxOpen?'<button class="btn ghost" id="wxc">뺀 단어 목록 복사하기</button><div class="wlist">'+S.wx.map(k=>{const i=WD.findIndex(w=>w[0]===k);return i<0?'':'<div class="wi"><button class="mini2" data-ws="'+i+'">'+IC.spk+'</button><div><b>'+esc(k)+'</b><small>'+esc(WD[i][1])+'</small></div><button class="chip on" data-wo="'+i+'">되돌리기</button></div>'}).join('')+'</div>':'');
  const go=$('wgo');if(go)go.onclick=()=>{if(wNewRound())render()};
  const wm=$('wm');if(wm)wm.onclick=()=>wMore(20);const wtd=$('wtd');if(wtd)wtd.onclick=()=>{S.wDay=null;S.wr=null;S.wq=null;render()};
- $('wlb').onclick=()=>{S.view='wl';S.wli=0;render()};
+ $('wlb').onclick=()=>{S.wlst=false;S.view='wl';S.wli=0;render()};$('wsb').onclick=()=>{S.wr=null;S.wq=null;S.view='ws';render()};
  const wwr=$('wwr');if(wwr)wwr.onclick=()=>{S.wq={ids:shuffle(wWrong()),k:0,pr:true};wQuizOpts();render();setTimeout(()=>{if(S.wq)wSay(WD[S.wq.ids[0]][0])},300)};
  const wxl=$('wxl');if(wxl)wxl.onclick=()=>{S.wxOpen=!S.wxOpen;render()};const wxc=$('wxc');if(wxc)wxc.onclick=()=>{const t='[단어방에서 뺀 단어 '+S.wx.length+'개]\n'+S.wx.join(', ');
  const done=()=>toast('복사됐어요. 클로드 대화창에 붙여넣기 하세요');
@@ -3285,65 +3338,27 @@ function wQuizOpts(){const Q=S.wq;if(!Q||Q.k>=Q.ids.length)return;const i=Q.ids[
  let g=0;while(pool.size<4&&g++<200){const j=Math.floor(Math.random()*WD.length);if(WD[j][1]!==WD[i][1])pool.add(j)}Q.op=shuffle([...pool]);Q.pick=null}
 /* 흘려듣기: 한국어 → 쉼 → 영어 → 쉼 → 영어 */
 async function wlPlay(){stopPlay();const id=S.pid;S.playing=true;S.pmode='wl';keepAwake(true);render();
- const D=wBuild(),F=D.list.filter(i=>!wOut(i));const ok=()=>S.playing&&id===S.pid&&S.view==='wl';
+ const F=wlList();const ok=()=>S.playing&&id===S.pid&&S.view==='wl';
  while(ok()){const i=F[S.wli];if(i==null)break;
   await say(WD[i][1],'ko');if(!ok())return;await wait(1500);if(!ok())return;
   await say(WD[i][0],'en');if(!ok())return;await wait(1500);if(!ok())return;
   await say(WD[i][0],'en');if(!ok())return;await wait(1200);if(!ok())return;
-  if(S.wli<F.length-1){S.wli++;render()}else{S.playing=false;keepAwake(false);S.wli=0;toast('오늘 단어를 다 들었어요');render();return}}}
+  if(S.wli<F.length-1){S.wli++;render()}else{S.playing=false;keepAwake(false);S.wli=0;toast(S.wlst?'별표 단어를 다 들었어요':'오늘 단어를 다 들었어요');render();return}}}
 function vWl(){
- header('흘려듣기',()=>{stopPlay();S.view='wd';render()});
- const D=wBuild(),F=D.list.filter(i=>!wOut(i)),pl=S.playing&&S.pmode==='wl';if(S.wli>=F.length)S.wli=0;const i=F[S.wli];
- if(i==null){$('main').innerHTML='<div class="note">오늘 단어가 없어요</div>';return}
- $('main').innerHTML='<section class="hero" style="padding:14px 16px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>오늘 단어 흘려듣기</b><span>'+(S.wli+1)+' / '+F.length+'</span></div><div class="track" style="background:var(--line)"><i style="width:'+((S.wli+1)/F.length*100)+'%;background:var(--teal)"></i></div></section>'+
- '<div class="card"><div class="ko">'+esc(WD[i][1])+'</div><div class="en">'+esc(WD[i][0])+'</div><span class="pill">'+esc(WCATS[WD[i][2]])+(S.wd[wKey(i)]?' · 다시 보는 단어':' · 새 단어')+'</span></div>'+
+ header('흘려듣기',()=>{stopPlay();S.view=S.wlst?'ws':'wd';render()});
+ const F=wlList(),pl=S.playing&&S.pmode==='wl';if(S.wli>=F.length)S.wli=0;const i=F[S.wli];
+ if(i==null){$('main').innerHTML='<div class="note">'+(S.wlst?'별표 단어가 없어요':'오늘 단어가 없어요')+'</div>';return}
+ $('main').innerHTML='<section class="hero" style="padding:14px 16px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+(S.wlst?'★ 별표 단어':'오늘 단어')+' 흘려듣기</b><span>'+(S.wli+1)+' / '+F.length+'</span></div><div class="track" style="background:var(--line)"><i style="width:'+((S.wli+1)/F.length*100)+'%;background:var(--teal)"></i></div></section>'+
+ '<div class="card"><div class="ko">'+esc(WD[i][1])+'</div><div class="en">'+esc(WD[i][0])+'</div><span class="pill">'+esc(WCATS[WD[i][2]])+(S.wd[wKey(i)]?' · 다시 보는 단어':' · 새 단어')+'</span>'+wStarBtn(i)+'</div>'+
  '<button class="btn '+(pl?'ghost':'coral')+'" id="wlp">'+(pl?'멈추기':S.wli?'이어서 듣기':'처음부터 듣기')+'</button>'+
  '<div class="row"><button class="chip'+(S.rate===1.5?' on':'')+'" id="sp">1.5배</button><button class="chip" id="wlr">처음으로</button></div>'+
  '<div class="ctl"><button class="sq" id="pv" '+(S.wli?'':'disabled')+' aria-label="이전">'+IC.prev+'</button><span class="note" style="text-align:center">화면이 꺼지지 않게 유지돼요</span><button class="sq" id="nx" '+(S.wli<F.length-1?'':'disabled')+' aria-label="다음">'+IC.next+'</button></div>';
+ wStarBind();
  $('wlp').onclick=()=>{if(pl){stopPlay();render()}else wlPlay()};
  $('wlr').onclick=()=>{stopPlay();S.wli=0;render()};
  $('pv').onclick=()=>{const p=S.playing;S.wli=Math.max(0,S.wli-1);p?wlPlay():render()};
  $('nx').onclick=()=>{const p=S.playing;S.wli=Math.min(F.length-1,S.wli+1);p?wlPlay():render()};
  wCommon();
-}
-
-/* ---- Tower-3 순서 맞추기: 구간 작업 순서 누르기 → 구간 문장 말하기 ---- */
-function twDay(k){const D=S.prog.twDay=S.prog.twDay||{};return D[k]=D[k]||{z:{},s:{}}}
-const twZ=k=>TWD[k]||[];
-function twStat(k){const z=twZ(k),o=(S.prog.twDay||{})[k]||{z:{},s:{}};return{n:z.length,z:z.filter(i=>o.z[i]).length,s:z.filter(i=>o.s[i]).length}}
-function twDone(k){const t=twStat(k);return !t.n||t.z>=t.n&&t.s>=t.n}
-function twTarget(){if(S.twDk!=null&&TWD[S.twDk])return S.twDk;return Math.max(16,Math.min(28,dayIdx()))}
-function twOpen(){stopPlay();S.view='tw';S.twr=null;render();window.scrollTo(0,0)}
-function twSet(zs){const items=zs.map(i=>[TWZ[i].say[0],TWZ[i].say[1]]);let l=S.custom.find(c=>c.id==='tset');if(!l){l={id:'tset',step:'Tower-3',title:'구간 문장 말하기',items:[]};S.custom.push(l)}
- if(JSON.stringify(l.items)!==JSON.stringify(items)){l.items=items;delete S.prog.tset;saveProg()}return l}
-function twSpeak(k,zs){const l=twSet(zs);S.li=lessons().indexOf(l);S.twRun=k;start('practice')}
-GRADE_HOOKS.push((ix,g)=>{if(g!=='A'||S.twRun==null||L().id!=='tset')return;const it=L().items[ix];if(!it)return;const zi=TWZ.findIndex(z=>z.say[1]===it[1]);if(zi>=0){twDay(S.twRun).s[zi]=1;saveProg()}});
-function vTw(){
- header('Tower-3 순서',()=>{S.view='home';render()});
- const k=twTarget(),zs=twZ(k),o=twDay(k),t=twStat(k),R=S.twr,lbl=k===dayIdx()?'오늘':dyDate(k)+(k<dayIdx()?' 몫':' 미리');
- if(R){const Z=TWZ[R.zi],fin=R.got.length===Z.steps.length;
-  $('main').innerHTML='<section class="hero" style="padding:12px 14px;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+esc(Z.z)+'</b><span>'+R.got.length+' / '+Z.steps.length+'</span></div><div class="note" style="margin:0">작업 순서대로 눌러요 · 먼저 하는 일부터</div></section>'+
-   '<div class="twl">'+R.got.map((si,n)=>'<div class="twi ok"><em>'+(n+1)+'</em><div><b>'+esc(Z.steps[si][0])+'</b><small>'+esc(Z.steps[si][1])+'</small></div></div>').join('')+'</div>'+
-   (fin?'<div class="score" style="display:grid;gap:6px"><div class="note">순서 완료'+(R.miss?' · 틀린 횟수 '+R.miss:' · 한 번에 맞혔어요!')+'</div><div class="en" style="font-size:19px;line-height:1.4">'+esc(Z.say[1])+'</div><small>'+esc(Z.say[0])+'</small></div>'+
-     '<button class="btn ghost" id="twpl">'+IC.spk+' 문장 듣기</button><button class="btn coral" data-tws="'+R.zi+'">이 구간 문장 말하기'+(o.s[R.zi]?' · 완료 ✓':'')+'</button><button class="btn ghost" id="twbk">구간 목록으로</button>'
-    :'<div class="twl">'+R.ord.filter(si=>!R.got.includes(si)).map(si=>'<button class="twi" data-tst="'+si+'"><div><b>'+esc(Z.steps[si][0])+'</b><small>'+esc(Z.steps[si][1])+'</small></div></button>').join('')+'</div><div class="row"><button class="chip" id="twbk">구간 목록으로</button></div>');
-  document.querySelectorAll('[data-tst]').forEach(b=>b.onclick=()=>{const si=+b.dataset.tst;
-   if(si===R.got.length){R.got.push(si);if(R.got.length===Z.steps.length){o.z[R.zi]=1;saveProg()}render()}
-   else{R.miss++;b.classList.add('no');setTimeout(()=>b.classList.remove('no'),450);toast('그 전에 할 일이 있어요')}});
-  const pl=$('twpl');if(pl)pl.onclick=()=>speak(Z.say[1]);
-  $('twbk').onclick=()=>{S.twr=null;render()};
-  document.querySelectorAll('[data-tws]').forEach(b=>b.onclick=()=>twSpeak(k,[+b.dataset.tws]));
-  return}
- const allZ=t.z>=t.n,left=zs.filter(i=>!o.s[i]);
- $('main').innerHTML='<section class="hero" style="padding:12px 14px;display:grid;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+lbl+' 순서 맞추기'+(k>=27?' · B1 → ROOF 리허설':'')+'</b><span>'+(twDone(k)?'완료 ✓':'순서 '+t.z+'/'+t.n+' · 말하기 '+t.s+'/'+t.n)+'</span></div>'+
-  '<div class="note" style="margin:0">① 작업 순서 누르기 → ② 그 구간 한 문장 말하기(A) · 도면처럼 아래층부터 위로</div></section>'+
-  zs.map(zi=>{const Z=TWZ[zi];return '<div class="twz"><div><b>'+esc(Z.z)+'</b><small>'+esc(Z.say[1])+'</small></div><div class="row1"><button class="chip'+(o.z[zi]?' fin':' on')+'" data-twz="'+zi+'">① 순서'+(o.z[zi]?' ✓':'')+'</button><button class="chip'+(o.s[zi]?' fin':o.z[zi]?' on':'')+'" data-tws="'+zi+'"'+(o.z[zi]?'':' disabled style="opacity:.4"')+'>② 말하기'+(o.s[zi]?' ✓':'')+'</button></div></div>'}).join('')+
-  (zs.length>1?'<button class="btn coral" id="twall"'+(allZ?'':' disabled style="opacity:.5"')+'>'+(allZ?'구간 문장 '+(left.length?'남은 '+left.length+'개':'전체 '+zs.length+'개')+' 이어서 말하기':'순서를 다 맞추면 이어서 말하기가 열려요')+'</button>':'')+
-  (k!==Math.max(16,Math.min(28,dayIdx()))?'<button class="btn ghost" id="twtd">오늘 몫으로 가기</button>':'');
- document.querySelectorAll('[data-twz]').forEach(b=>b.onclick=()=>{const zi=+b.dataset.twz;let ord=shuffle(TWZ[zi].steps.map((_,i)=>i));if(ord.every((x,i)=>x===i))ord.reverse();S.twr={zi,ord,got:[],miss:0};render();window.scrollTo(0,0)});
- document.querySelectorAll('[data-tws]').forEach(b=>b.onclick=()=>{if(!o.z[+b.dataset.tws]){toast('① 순서를 먼저 맞춰요');return}twSpeak(k,[+b.dataset.tws])});
- const al=$('twall');if(al)al.onclick=()=>{if(!allZ){toast('순서를 먼저 다 맞춰요');return}twSpeak(k,left.length?left:zs)};
- const td=$('twtd');if(td)td.onclick=()=>{S.twDk=null;render()};
 }
 
 /* ==== 하루 공부 항목 목록 (DAILY) ====
@@ -3365,11 +3380,11 @@ const DAILY=[
   row:sel=>psRow('word',sel,'단어방 · '+(sel<dayIdx()?dyDate(sel)+' 몫':'오늘 단어'),'짝 맞추기 끝까지',ckSpan(wDoneDay(sel),wDoneDay(sel)?'단어 완료':'단어 전')),
   home:()=>homeBtn('wdb','word','단어방','소리 듣고 뜻 맞추기 · 하루 최대 '+WTOT+'개 · 지난 단어 자동 반복',wPill()),
   open:a=>{S.wDay=a!=null&&+a<dayIdx()&&!wDoneDay(+a)?+a:null;wOpen()}},
- {id:'set',dot:'세트',color:'#fff',from:0,core:true,rule:'세트: 말하기·테스트 모두 A(읽기는 선택)',
+ {id:'set',dot:'세트',color:'#fff',from:0,core:true,rule:'세트: 하루 1세트 · 말하기·테스트 모두 A(읽기는 선택)',
   done:k=>PLAN[k].every(i=>setStat(BASE[i]).done),started:k=>PLAN[k].some(i=>setStat(BASE[i]).started),
   row:sel=>PLAN[sel].map(i=>{const l=BASE[i],s=setStat(l);return '<button class="ps" data-l="'+i+'"><div class="t"><b>'+esc(l.title)+'</b><small>'+esc(l.step)+' · '+s.n+'문장</small></div>'+
    '<span class="ck'+(s.study?' ok':'')+'" style="opacity:.6">읽기'+(s.study?' ✓':' 선택')+'</span>'+ckSpan(s.pa>=s.n,'말하기 '+s.pa+'/'+s.n)+ckSpan(s.ta>=s.n,'테스트 '+s.ta+'/'+s.n)+'</button>'}).join(''),
-  home:()=>foldBtn('sett','set','문장 세트',BASE.length+'세트 · 완료 '+BASE.filter(l=>setStat(l).done).length+'세트',S.setOpen,()=>lessons().map((l,i)=>{if(l.id==='pset'||l.id==='tset')return '';const s=setStat(l);const tag=s.done?'완료':s.started?'진행 중 '+s.pa+'·'+s.ta:l.items.length+'문장';
+  home:()=>foldBtn('sett','set','문장 세트',BASE.length+'세트 · 완료 '+BASE.filter(l=>setStat(l).done).length+'세트',S.setOpen,()=>lessons().map((l,i)=>{if(l.id==='pset')return '';const s=setStat(l);const tag=s.done?'완료':s.started?'진행 중 '+s.pa+'·'+s.ta:l.items.length+'문장';
    return '<button class="les" data-l="'+i+'"><div class="t"><b>'+esc(l.title)+'</b><span>'+esc(l.step)+' · '+l.items.length+'문장</span></div><span class="pill">'+esc(tag)+'</span></button>'}).join('')),
   open:()=>keepScroll(()=>{S.setOpen=!S.setOpen;render()})},
  {id:'listen',dot:'듣기',color:'#c4b1ff',from:0,core:false,rule:'듣기: 그날 몫(PT·출장기, 12/22부터 짝수 날 Tower-3) 끝까지 1번',
@@ -3377,22 +3392,17 @@ const DAILY=[
   row:sel=>psRow('listen',sel,'듣기 · '+esc(LS[lsWhich(sel)].t),esc(LS[lsWhich(sel)].sub),ckSpan(lsDone(sel),lsDone(sel)?'듣기 완료':'듣기 전')),
   home:()=>homeBtn('lsb','listen','듣기함','오늘: '+esc(LS[lsWhich(todayK())].t)+' · PT·출장기·Tower-3가 번갈아 나와요',lsDone(todayK())?'오늘 완료':'듣기'),
   open:a=>{S.lsDay=a!=null?+a:null;lsOpen(lsWhich(a!=null?+a:todayK()))}},
- {id:'rp',dot:'대화',color:'#ff8a6e',from:0,core:true,rule:'대화: 내 역할 말하기 연습에서 내 대사 모두 A(역할 바꾸기는 번외)',
+ {id:'rp',dot:'대화',color:'#ff8a6e',from:0,to:35,core:true,rule:'대화: 내 역할 말하기 연습에서 내 대사 모두 A(역할 바꾸기는 번외)',
   done:k=>RPPLAN[k].every(r=>rpStat(r).done),started:k=>RPPLAN[k].some(r=>rpStat(r).started),
   row:sel=>RPPLAN[sel].map(k=>{const s=rpStat(k);return '<button class="ps" data-rp="'+k+'"><div class="t"><b>대화 · '+esc(RP[k].t)+'</b><small>롤플레이 '+(k+1)+' · 듣기 '+rplCnt(k)+'번 → 내 역할 말하기</small></div>'+ckSpan(s.done,'내 대사 A '+s.a+'/'+s.n)+'</button>'}).join(''),
   home:()=>foldBtn('rpt','rp','상황 대화 롤플레이',RP.length+'개 · 완료 '+RP.filter((_,k)=>rpStat(k).done).length+'개',S.rpOpen,()=>RP.map((r,k)=>'<button class="les" data-rp="'+k+'"><div class="t"><b>'+esc(r.t)+'</b><span>'+esc(r.w)+'와 대화 · '+r.l.length+'줄</span></div><span class="pill">'+(rpStat(k).done?'완료':'A '+rpStat(k).a+'/'+rpStat(k).n)+'</span></button>').join('')),
   open:()=>keepScroll(()=>{S.rpOpen=!S.rpOpen;render()})},
- {id:'tw',dot:'순서',color:'#b6f36a',from:16,to:28,core:true,rule:'순서: Tower-3 구간 작업 순서 맞추기 + 구간 문장 말하기 A',
-  done:k=>twDone(k),started:k=>{const t=twStat(k);return t.z+t.s>0},
-  row:sel=>{const t=twStat(sel),z=twZ(sel);return psRow('tw',sel,'Tower-3 순서 · '+(sel>=27?'B1 → ROOF 리허설':z.length>1?'셋백 구간 복습':esc(TWZ[z[0]].z)),'작업 순서 맞추기 → 구간 문장 말하기',ckSpan(twDone(sel),twDone(sel)?'순서 완료':'순서 '+t.z+'/'+t.n+' · 말하기 '+t.s+'/'+t.n))},
-  home:()=>dayIdx()>28?'':homeBtn('twb','tw','Tower-3 순서 맞추기','작업 순서 누르기 → 구간 한 문장 말하기 · 12/22~1/3',(k=>twDone(k)?(k===dayIdx()?'오늘 완료':dyDate(k)+' 완료'):(k===dayIdx()?'오늘 ':dyDate(k)+' ')+twStat(k).z+'/'+twStat(k).n)(twTarget())),
-  open:a=>{S.twDk=a!=null?+a:null;twOpen()}},
  {id:'diary',dot:'일기',color:'#ff9ad5',from:NSTART,core:true,rule:'일기: 3문장 쓰기 + 졸업 전 일기 말하기 모두 A',
   done:k=>dyWrote(k)&&dySpoke(k)!==false,started:k=>dyWrote(k),
   row:sel=>psRow('diary',sel,'내 일기','3문장 쓰기 · 졸업 전 일기 말하기',ckSpan(dyWrote(sel)&&dySpoke(sel)!==false,dyPill(sel))),
   home:()=>homeBtn('dyb','diary','내 일기','하루 3문장 쓰기 → 클로드 교정 → 졸업할 때까지 매일 말하기',dyPill(Math.max(0,dayIdx()))),
   open:a=>{S.dyDay=a!=null?+a:null;S.dyAhead=false;dyOpen()}},
- {id:'num',dot:'숫자',color:'#6fe3c1',from:NSTART,core:true,rule:'숫자: 주제별 목표 맞히기(12/21부터 Tower-3 10 · 무게·날짜 5)',
+ {id:'num',dot:'숫자',color:'#6fe3c1',from:NSTART,core:true,rule:'숫자: 주제별 목표 맞히기(Tower-3 10개 · 나머지 5개씩)',
   done:k=>nDoneDay(k),started:k=>nSum(k)>0,
   row:sel=>psRow('num',sel,'숫자 듣기',nKeys(sel).map(c=>NCAT[c]+' '+nG(c,sel)).join(' · '),ckSpan(nDoneDay(sel),nDoneDay(sel)?'숫자 완료':'숫자 '+nSum(sel)+'/'+nTot(sel))),
   home:()=>homeBtn('numb','num','숫자 듣기',nKeys(todayK()).map(c=>NCAT[c]).join('·')+' · 주제별 목표 맞히기',nDoneDay(dayIdx())&&dayIdx()>=NSTART?'오늘 완료':'오늘 '+nSum(dayIdx())+'/'+nTot(todayK())),
@@ -3411,9 +3421,9 @@ function dayState(k){const o={all:true,core:true,st0:false};for(const t of DAILY
 function bindGo(){document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const t=DAILY_BY[b.dataset.go];if(t)t.open(b.dataset.arg)})}
 
 // 홈으로 돌아오면 화면별 임시 상태를 비워요(다른 화면 값이 섞이지 않게)
-const TEMP_KEYS=['lsDay','wDay','nDk','pDk','twDk','twr','twRun','pAhead','dyAhead','dyDay','dyEd','dyFrom','pfs','pa2','p1more','pre','nre','posRun','dyRun','showHint','peek'];
+const TEMP_KEYS=['lsDay','wDay','nDk','pDk','wlst','wsq','pAhead','dyAhead','dyDay','dyEd','dyFrom','pfs','pa2','p1more','pre','nre','posRun','dyRun','showHint','peek'];
 function render(){if(S.view==='home'&&S._pv!=='home')TEMP_KEYS.forEach(k=>delete S[k]);S._pv=S.view;
- ({home:vHome,lesson:vLesson,study:vStudy,drill:vDrill,result:vResult,edit:vEdit,rp:vRp,ls:vLs,wd:vWd,wl:vWl,rpl:vRpl,num:vNum,dy:vDy,pos:vPos,resume:vResume,qn:vQn,tw:vTw})[S.view]();if(S.view!=='rp'&&S.view!=='wd'&&S.view!=='rpl'&&!(S.view==='ls'&&S.playing)&&(S.view!=='drill'||S.phase==='idle'))window.scrollTo(0,0)}
+ ({home:vHome,lesson:vLesson,study:vStudy,drill:vDrill,result:vResult,edit:vEdit,rp:vRp,ls:vLs,wd:vWd,wl:vWl,rpl:vRpl,num:vNum,dy:vDy,pos:vPos,resume:vResume,qn:vQn,ws:vWs})[S.view]();if(S.view!=='rp'&&S.view!=='wd'&&S.view!=='rpl'&&!(S.view==='ls'&&S.playing)&&(S.view!=='drill'||S.phase==='idle'))window.scrollTo(0,0)}
 try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{if(S.view==='home')render()}}catch(e){}
 if(!SR&&S.input==='voice')S.input='text';
 document.addEventListener('keydown',e=>{if(S.view==='study'){if(e.key==='ArrowRight'||e.key==='ArrowLeft')stopPlay();if(e.key==='ArrowRight')S.i===S.order.length-1?finish():go(1);if(e.key==='ArrowLeft')go(-1)}if(S.view==='drill'&&S.phase==='checked'&&e.key==='ArrowRight'){S.showHint=false;go(1)}});
